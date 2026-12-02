@@ -10,7 +10,8 @@ Member C implements rubric 2.3 (MySQL scripts, 10 points) and 3.1 (user manageme
 | Tables, fields, keys and cardinalities for B | [Schema dictionary](schema.md) |
 | Integration contracts for D and E | [Handoff](handoff.md) |
 | English text for A's report | [Report section](report-section.md) |
-| Reproduction commands and verified results | [Validation](validation.md) |
+| Reproduction commands and verified results | [Validation](validation.md), [test output](final-test-results.txt), [database output](database-results.txt) |
+| Independent review and corrections | [Review record](review.md) |
 | UI evidence for the report | [Screenshots](screenshots/) |
 
 The Member C flow is complete. Product CRUD, the nine-query demonstration, LDM/PDM source models, the combined report and the presentation remain with their assigned owners. `sql/campus_trade.sql`, `web/home.php`, `web/admin.php`, `web/style.css` and `web/includes/db_functions.php` are the team's historical reference files. They do not define the new schema or the final Product implementation.

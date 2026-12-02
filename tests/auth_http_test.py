@@ -14,6 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+import subprocess
 
 from database_test import query
 
@@ -32,7 +33,10 @@ class Browser:
             response = self.opener.open(BASE + '/' + path, data=data)
         except urllib.error.HTTPError as error:
             response = error
-        return response.status, response.geturl(), response.read().decode(), response.headers
+        try:
+            return response.status, response.geturl(), response.read().decode(), response.headers
+        finally:
+            response.close()
 
     def csrf(self, path='index.php'):
         status, _, html, _ = self.request(path)
@@ -90,7 +94,8 @@ class AuthTests(unittest.TestCase):
     def test_invalid_registration_does_not_create_user(self):
         cases = [{'r_password': 'short', 'r_confirm': 'short'}, {'r_confirm': 'different'},
                  {'r_password': 'a'*73, 'r_confirm': 'a'*73}, {'r_phone': 'bad'},
-                 {'r_email': 'bad'}, {'r_username': 'a<script>'}, {'r_username[]': 'array', 'r_username': ''}]
+                 {'r_email': 'bad'}, {'r_username': 'a<script>'}, {'r_username[]': 'array', 'r_username': ''},
+                 {'r_email[]': 'malformed'}]
         for fields in cases:
             with self.subTest(fields=fields):
                 status, _, html, _ = self.register(**fields)
@@ -159,6 +164,32 @@ class AuthTests(unittest.TestCase):
         _, _, html, _ = admin.login('admin','admin123')
         self.assertIn('Administrator',html)
 
+    @unittest.skipUnless(os.name == 'nt','Case-insensitive legacy filenames are a Windows behavior')
+    def test_mixed_case_legacy_routes_do_not_execute_old_queries(self):
+        self.browser.login('admin','admin123')
+        for path in ['HoMe.php','AdMiN.php']:
+            with self.subTest(path=path):
+                status,url,html,_=self.browser.request(path)
+                self.assertEqual(status,200)
+                self.assertTrue(url.endswith('/account.php'))
+                self.assertIn('Your account',html)
+                self.assertNotIn('Fatal error',html)
+
+    def test_logout_does_not_depend_on_database_availability(self):
+        self.browser.login()
+        old_session=self.browser.session_id()
+        token=self.browser.csrf('account.php')
+        query('RENAME TABLE user TO user_auth_probe')
+        try:
+            status,url,_,_=self.browser.request('logout.php',{'csrf_token':token})
+        finally:
+            query('RENAME TABLE user_auth_probe TO user')
+        self.assertEqual(status,200)
+        self.assertTrue(url.endswith('/index.php'))
+        request=urllib.request.Request(BASE+'/account.php',headers={'Cookie':'SHOPSESSID='+old_session})
+        with Browser().opener.open(request) as response:
+            self.assertTrue(response.geturl().endswith('/index.php'))
+
     def test_frozen_user_and_role_changes_are_rechecked(self):
         self.register()
         self.browser.login(self.username,'StrongPass123!')
@@ -189,8 +220,8 @@ class AuthTests(unittest.TestCase):
         self.assertTrue(url.endswith('/index.php'))
         replay=Browser()
         request=urllib.request.Request(BASE+'/account.php', headers={'Cookie':'SHOPSESSID='+old_session})
-        response=replay.opener.open(request)
-        self.assertTrue(response.geturl().endswith('/index.php'))
+        with replay.opener.open(request) as response:
+            self.assertTrue(response.geturl().endswith('/index.php'))
 
     @unittest.skipUnless(os.getenv('PHP_SESSION_DIR'),'Set PHP_SESSION_DIR to test idle expiration')
     def test_idle_expiration_revokes_session(self):
@@ -202,6 +233,21 @@ class AuthTests(unittest.TestCase):
         path.write_text(session)
         _,url,_,_=self.browser.request('account.php')
         self.assertTrue(url.endswith('/index.php'))
+
+    @unittest.skipUnless(os.getenv('PHP_SESSION_DIR') and os.getenv('PHP_BIN'),
+                         'Set PHP_SESSION_DIR and PHP_BIN to test session storage retention')
+    def test_session_storage_retains_full_idle_window(self):
+        self.browser.login()
+        path=Path(os.environ['PHP_SESSION_DIR'])/('sess_'+self.browser.session_id())
+        # File age and application idle age differ under PHP lazy-write behavior.
+        age=time.time()-1500
+        os.utime(path,(age,age))
+        subprocess.run([os.environ['PHP_BIN'],'-d','session.save_path='+os.environ['PHP_SESSION_DIR'],
+                        '-d','session.gc_probability=0','-r',
+                        "require 'web/includes/session.php'; session_gc(); session_destroy();"],
+                       cwd=Path(__file__).resolve().parents[1],check=True,capture_output=True)
+        _,url,_,_=self.browser.request('account.php')
+        self.assertTrue(url.endswith('/account.php'))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,15 @@
+MySQL 8.0.46 / 2026-12-03 Asia/Shanghai
+Table	Rows
+user	12
+category	10
+product	12
+address	11
+order	12
+order_item	24
+payment	12
+favorite	12
+cart	12
+complaint	10
+notice	10
+
+Repeat import rejected at existing user table; all row counts preserved.

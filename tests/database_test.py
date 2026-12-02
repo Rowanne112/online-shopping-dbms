@@ -1,11 +1,12 @@
 """Run against a disposable MySQL instance containing sql/online_shopping.sql.
 
 Uses the mysql command-line client, with no third-party Python dependencies.
-Connection: MYSQL_BIN, DB_HOST, DB_PORT, DB_USER, MYSQL_PWD. Never resets data.
+Connection: MYSQL_BIN, DB_HOST, DB_PORT, DB_NAME, DB_USER, MYSQL_PWD. Never resets data.
 """
 import os
 import subprocess
 import unittest
+import uuid
 
 
 def query(sql, database=True, success=True):
@@ -14,7 +15,7 @@ def query(sql, database=True, success=True):
             '-P', os.getenv('DB_PORT', '3306'), '-u', os.getenv('DB_USER', 'root'),
             '--default-character-set=utf8mb4', '--batch', '--skip-column-names']
     if database:
-        args.append('online_shopping')
+        args.append(os.getenv('DB_NAME','online_shopping'))
     result = subprocess.run(args, input=sql, text=True, capture_output=True, encoding='utf-8')
     if success and result.returncode:
         raise AssertionError(result.stderr.strip())
@@ -24,9 +25,30 @@ def query(sql, database=True, success=True):
 
 
 class DatabaseTests(unittest.TestCase):
+    def test_database_selection_honors_db_name(self):
+        scratch='auth_db_probe_'+uuid.uuid4().hex[:12]
+        original=os.environ.get('DB_NAME')
+        query(f'CREATE DATABASE `{scratch}`; CREATE TABLE `{scratch}`.probe(value INT); '
+              f'INSERT INTO `{scratch}`.probe VALUES(42);',database=False)
+        try:
+            os.environ['DB_NAME']=scratch
+            actual,_=query('SELECT value FROM probe')
+            self.assertEqual(actual,'42')
+        finally:
+            if original is None:
+                os.environ.pop('DB_NAME',None)
+            else:
+                os.environ['DB_NAME']=original
+            query(f'DROP DATABASE `{scratch}`',database=False)
+
+    def test_orders_do_not_precede_product_availability(self):
+        count,_=query('SELECT COUNT(*) FROM `order` o JOIN order_item oi USING(order_id) '
+                      'JOIN product p USING(product_id) WHERE o.order_time < p.post_time')
+        self.assertEqual(count,'0')
+
     def test_schema_and_all_tables_have_ten_rows(self):
         actual, _ = query("SELECT table_name FROM information_schema.tables WHERE "
-                          "table_schema='online_shopping' AND table_type='BASE TABLE' ORDER BY table_name")
+                          "table_schema=DATABASE() AND table_type='BASE TABLE' ORDER BY table_name")
         tables = ['address', 'cart', 'category', 'complaint', 'favorite', 'notice',
                   'order', 'order_item', 'payment', 'product', 'user']
         self.assertEqual(actual.splitlines(), tables)

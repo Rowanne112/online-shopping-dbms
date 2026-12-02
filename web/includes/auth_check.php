@@ -29,7 +29,13 @@ $_SESSION['username'] = $currentUser['username'];
 $_SESSION['role'] = $currentUser['role'];
 $_SESSION['last_activity'] = time();
 // D: remove this temporary boundary after porting these campus-trade pages to Product.
-if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''),['home.php','admin.php'],true)) {
-    header('Location: account.php',true,303);
-    exit;
+$entryFile = realpath($_SERVER['SCRIPT_FILENAME'] ?? '');
+foreach (['home.php','admin.php'] as $legacyPage) {
+    $legacyFile = realpath(__DIR__ . '/../' . $legacyPage);
+    if ($entryFile !== false && $legacyFile !== false
+        && (PHP_OS_FAMILY === 'Windows'
+            ? strcasecmp($entryFile,$legacyFile) === 0 : $entryFile === $legacyFile)) {
+        header('Location: account.php',true,303);
+        exit;
+    }
 }

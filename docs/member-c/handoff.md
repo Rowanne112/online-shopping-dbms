@@ -49,7 +49,7 @@ Use the new schema and seed data directly. Validation queries in tests check fix
 | Multi-table join | Buyer-order-order_item-product-category-payment path |
 | Division | `user1` (ID 2) purchased all three products in Accessories (category 2) through paid/completed orders 1 and 2; other users did not |
 
-For set operators, confirm the actual team server version: native INTERSECT/EXCEPT require MySQL 8.0.31+, while the C schema only requires 8.0.16+. For earlier servers, E should use and explain equivalent EXISTS/NOT EXISTS operations. Do not count pending/cancelled orders as completed purchases unless a query explicitly intends that meaning.
+For set operators, confirm the actual team server version: native INTERSECT/EXCEPT require [MySQL 8.0.31+](https://dev.mysql.com/doc/refman/8.0/en/set-operations.html), while the C schema only requires 8.0.16+. For earlier servers, E should use and explain equivalent EXISTS/NOT EXISTS operations. Do not count pending/cancelled orders as completed purchases unless a query explicitly intends that meaning.
 
 ## For A
 

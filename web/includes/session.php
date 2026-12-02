@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode','1');
     ini_set('session.use_only_cookies','1');
     ini_set('session.use_trans_sid','0');
+    ini_set('session.gc_maxlifetime',(string)max(1800,(int)ini_get('session.gc_maxlifetime')));
     session_name('SHOPSESSID');
     session_set_cookie_params(['lifetime'=>0,'path'=>'/',
         'secure'=>isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',

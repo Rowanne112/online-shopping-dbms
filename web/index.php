@@ -24,10 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             if ($registration) {
+                $malformed = false;
+                foreach (['r_username','r_password','r_confirm','r_phone','r_email'] as $key) {
+                    if (array_key_exists($key,$_POST) && !is_string($_POST[$key])) $malformed = true;
+                }
                 $fields = ['username'=>trim(input_string($_POST,'r_username')),
                     'password'=>input_string($_POST,'r_password'),'confirm'=>input_string($_POST,'r_confirm'),
                     'phone'=>trim(input_string($_POST,'r_phone')),'email'=>trim(input_string($_POST,'r_email'))];
-                $message = register_user($conn,$fields);
+                $message = $malformed ? 'Enter valid text for each registration field.' : register_user($conn,$fields);
                 if ($message === '') {
                     $_SESSION['flash'] = 'Registration successful. Sign in to your new account.';
                     header('Location: index.php',true,303);

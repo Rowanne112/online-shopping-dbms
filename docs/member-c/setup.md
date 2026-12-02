@@ -32,10 +32,11 @@ Copy `web/includes/db_config.local.example.php` to `web/includes/db_config.local
 Start from the repository root:
 
 ```powershell
-php -S 127.0.0.1:8088 -t web
+New-Item -ItemType Directory -Force .local/sessions | Out-Null
+php -d session.save_path=.local/sessions -S 127.0.0.1:8088 -t web
 ```
 
-Open [the local entry page](http://127.0.0.1:8088/index.php). PHP's built-in server is suitable for this local demonstration. Use an HTTPS-capable server for deployment, configure PHP not to display internal errors, and use database credentials appropriate to that environment. Password fields are masked in the browser, passwords are hashed on the server with PHP `password_hash`, and HTTPS protects the transport. A browser-side hash is not a substitute for HTTPS or server-side password hashing.
+Open [the local entry page](http://127.0.0.1:8088/index.php). Use a dedicated session storage directory, as shown, so another application with a shorter garbage-collection lifetime cannot purge these sessions. The application sets its storage retention to at least thirty minutes. Configure the corresponding session.save_path when using Apache or another PHP SAPI. PHP's built-in server is suitable for this local demonstration. Use an HTTPS-capable server for deployment, configure PHP not to display internal errors, and use database credentials appropriate to that environment. Password fields are masked in the browser, passwords are hashed on the server with PHP `password_hash`, and HTTPS protects the transport. A browser-side hash is not a substitute for HTTPS or server-side password hashing.
 
 If `php` is not on PATH, use its absolute executable path. On this prepared workstation only, the portable PHP runtime is at `.local/php/php.exe`. It is a downloaded test dependency and is excluded from Git and the handoff package. Its CLI command needs `-d extension_dir=.local/php/ext -d extension=mysqli` if no php.ini enables mysqli. Windows MySQL may not accept a Chinese data-directory path; the validation instance uses a separate English temporary directory, while all source files stay here.
 
