@@ -1,9 +1,35 @@
 <?php
-// 登录鉴权：未登录访问受限页面一律拒绝并跳回登录页
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+declare(strict_types=1);
+require_once __DIR__ . '/session.php';
+if (($_SESSION['logged_in'] ?? false) !== true
+    || !isset($_SESSION['user_id'],$_SESSION['last_activity'])
+    || time()-(int)$_SESSION['last_activity'] > 1800) {
+    end_session();
+    header('Location: index.php',true,303);
+    exit;
 }
-if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
-    header('Location: index.php');
-    exit();
+require_once __DIR__ . '/db_config.php';
+try {
+    $stmt = $conn->prepare('SELECT user_id,username,role,phone,email,status,register_time FROM `user` WHERE user_id=?');
+    $stmt->bind_param('i',$_SESSION['user_id']);
+    $stmt->execute();
+    $currentUser = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+} catch (mysqli_sql_exception $error) {
+    error_log('Shopping account lookup unavailable; code '.$error->getCode());
+    http_response_code(503);
+    exit('The service is temporarily unavailable. Please try again later.');
+}
+if (!$currentUser || (int)$currentUser['status'] !== 1) {
+    end_session();
+    header('Location: index.php',true,303);
+    exit;
+}
+$_SESSION['username'] = $currentUser['username'];
+$_SESSION['role'] = $currentUser['role'];
+$_SESSION['last_activity'] = time();
+// D: remove this temporary boundary after porting these campus-trade pages to Product.
+if (in_array(basename($_SERVER['SCRIPT_NAME'] ?? ''),['home.php','admin.php'],true)) {
+    header('Location: account.php',true,303);
+    exit;
 }
