@@ -30,4 +30,4 @@
 - [x] Inspect every first-party source file and delivery document, including unchanged C files. Preserve third-party Bootstrap/license and teammates' files.
 - [x] Perform fresh independent whole-change review, fix material findings and run the full checks.
 - [x] Update all English documentation and acceptance checklist. State strict-3NF and integration decisions that require team confirmation.
-- [ ] Commit local lizewen changes, generate a reproducible C-only ZIP and identical external/internal patch, verify each archived file and dry-run patch on isolated remote-base files. Exclude credentials, runtime state, stale test output and unrelated files.
+- [x] Commit local lizewen changes, generate a reproducible C-only ZIP and identical external/internal patch, verify each archived file and dry-run patch on isolated remote-base files. Exclude credentials, runtime state, stale test output and unrelated files.

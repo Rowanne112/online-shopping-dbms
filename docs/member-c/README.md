@@ -11,7 +11,7 @@ Member C implements rubric 2.3 (MySQL scripts, 10 points) and 3.1 (user manageme
 | Integration contracts for D and E | [Handoff](handoff.md) |
 | English text for A's report | [Report section](report-section.md) |
 | Reproduction commands and verified results | [Validation](validation.md), [test output](final-test-results.txt), [database output](database-results.txt) |
-| Independent review and corrections | [Review record](review.md) |
+| Independent review and corrections | [Review record](review.md), [full source checks](source-checks.txt) |
 | UI and MySQL screenshot evidence | [Screenshot index](screenshots/README.md) |
 | Normalization exceptions and team decision | [Functional dependencies](normalization.md) |
 | Change list, readiness and team actions | [PR summary](PR.md), [acceptance checklist](acceptance.md) |
