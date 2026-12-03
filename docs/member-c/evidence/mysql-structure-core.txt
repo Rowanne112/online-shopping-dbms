@@ -1,0 +1,66 @@
+--------------
+DESCRIBE `user`
+--------------
+
++---------------+----------------------+------+-----+-------------------+-------------------+
+| Field         | Type                 | Null | Key | Default           | Extra             |
++---------------+----------------------+------+-----+-------------------+-------------------+
+| user_id       | int                  | NO   | PRI | NULL              | auto_increment    |
+| username      | varchar(32)          | NO   | UNI | NULL              |                   |
+| password      | varchar(255)         | NO   |     | NULL              |                   |
+| role          | enum('user','admin') | NO   |     | user              |                   |
+| phone         | varchar(20)          | NO   |     | NULL              |                   |
+| email         | varchar(254)         | YES  | UNI | NULL              |                   |
+| status        | tinyint              | NO   |     | 1                 |                   |
+| register_time | datetime             | NO   |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
++---------------+----------------------+------+-----+-------------------+-------------------+
+8 rows in set (0.00 sec)
+
+--------------
+DESCRIBE `order`
+--------------
+
++------------+----------+------+-----+-------------------+-------------------+
+| Field      | Type     | Null | Key | Default           | Extra             |
++------------+----------+------+-----+-------------------+-------------------+
+| order_id   | int      | NO   | PRI | NULL              | auto_increment    |
+| buyer_id   | int      | NO   | MUL | NULL              |                   |
+| address_id | int      | NO   | MUL | NULL              |                   |
+| status     | tinyint  | NO   | MUL | 0                 |                   |
+| order_time | datetime | NO   |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
++------------+----------+------+-----+-------------------+-------------------+
+5 rows in set (0.00 sec)
+
+--------------
+DESCRIBE order_item
+--------------
+
++---------------+---------------+------+-----+---------+----------------+
+| Field         | Type          | Null | Key | Default | Extra          |
++---------------+---------------+------+-----+---------+----------------+
+| order_item_id | int           | NO   | PRI | NULL    | auto_increment |
+| order_id      | int           | NO   | MUL | NULL    |                |
+| product_id    | int           | NO   | MUL | NULL    |                |
+| quantity      | int           | NO   |     | NULL    |                |
+| unit_price    | decimal(10,2) | NO   |     | NULL    |                |
++---------------+---------------+------+-----+---------+----------------+
+5 rows in set (0.00 sec)
+
+--------------
+DESCRIBE payment
+--------------
+
++-----------------+------------------------------------+------+-----+---------+----------------+
+| Field           | Type                               | Null | Key | Default | Extra          |
++-----------------+------------------------------------+------+-----+---------+----------------+
+| payment_id      | int                                | NO   | PRI | NULL    | auto_increment |
+| order_id        | int                                | NO   | UNI | NULL    |                |
+| amount          | decimal(12,2)                      | NO   |     | NULL    |                |
+| method          | enum('alipay','wechat','card')     | NO   |     | card    |                |
+| status          | enum('pending','success','failed') | NO   | MUL | pending |                |
+| transaction_ref | varchar(64)                        | YES  | UNI | NULL    |                |
+| paid_time       | datetime                           | YES  |     | NULL    |                |
++-----------------+------------------------------------+------+-----+---------+----------------+
+7 rows in set (0.00 sec)
+
+Bye

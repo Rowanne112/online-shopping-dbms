@@ -1,10 +1,12 @@
-# Member C validation record
+# Member C final acceptance record
 
-Validation date: 2026-12-03 (Asia/Shanghai). Runtime: PHP 8.4.28, MySQL Community Server 8.0.46, Python 3.13 on Windows. The schema supports MySQL 8.0.16+; the application's minimum PHP version is 8.1. These lower version floors were not separately executed.
+Date: 2026-12-03 (Asia/Shanghai). The team contract is MySQL 8.0.31+ and PHP 8.1+ with mysqli/mysqlnd. Actual runtime: MySQL Community Server 8.0.46, PHP 8.4.28 and Python 3.13 on Windows. Lower supported version floors were not separately executed.
 
-## Database checks
+## 1 Database and SQL
 
-The SQL script imported successfully into a new isolated instance listening only on `127.0.0.1:3307`. The data directory was `C:/Temp/online-shopping-member-c-20261203/mysql`, separate from existing user databases. Importing into the working production database was not part of validation. The official PHP test runtime's SHA256 was `c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed`.
+The original 24 tests were rerun before the audit in a newly initialized isolated MySQL instance and all passed in 12.776 seconds; see baseline-24-tests.txt. The final revised script was imported from scratch into a different owned instance at 127.0.0.1:3320, schema member_c_test_4c2b0bda6ba5, data directory C:/Temp/member-c-audit-20261203-acceptance-b/data. No existing/shared database was used.
+
+The DDL phase test actually executes CREATE TABLE first and confirms zero primary keys, then executes ALTER phases and confirms eleven primary keys and nine AUTO_INCREMENT columns. Final import metadata, not the phase-only scratch database's default collation, is the evidence for the deployed table definitions. All eleven final tables are InnoDB/utf8mb4_unicode_ci. The existing columns, relationship keys, seven explicit non-key indexes and two read views remain compatible with the C handoff.
 
 | Table | Seed rows |
 | --- | ---: |
@@ -20,44 +22,49 @@ The SQL script imported successfully into a new isolated instance listening only
 | complaint | 10 |
 | notice | 10 |
 
-Nine database test methods passed. They check eleven entities and minimum row counts, order 1's two lines and total CNY 149.80, payment totals, invalid address ownership, missing foreign keys, negative price/stock, zero quantities, invalid user status, duplicate payments/order lines, division/self/outer-join seed coverage historical-product deletion restrictions, database selection and valid product/order chronology. A repeated import stopped at the existing user table and preserved all eleven row counts; see database-results.txt.
+The database checks cover row counts, PK/AUTO_INCREMENT staging, foreign keys and ownership, invalid price/stock/quantity/status, unique payment and line keys, optional payment, historical product deletion, actual schema selection, totals and chronology. Thirteen read-only fixture probes cover all nine query categories, including inner/outer/self joins and UNION/INTERSECT/EXCEPT. They are C's seed-data checks, not E's final SQL report or query UI. Results are in evidence/fixture-results.json.
 
-## User module checks
+Order-Payment is consistently 1:0..1. Order and Complaint retain the explicit non-3NF dependencies described in normalization.md; composite FKs are not presented as a 3NF proof. That team decision remains open.
 
-Fifteen real HTTP test methods passed. They check hashed password storage, registration with a forged admin role, duplicate usernames and emails, invalid registration fields, malformed array-shaped fields, missing/wrong CSRF tokens, wrong passwords, frozen accounts, injection attempts, protected-route redirects, customer/admin displays, session rotation, no-store caching, role changes, freezing an active session, logout replay and thirty-minute idle expiration. Regression coverage also checks mixed-case Windows legacy routes, logout during a database outage and session storage retention throughout the idle window. A simulated missing-table condition verifies a generic English 503 response without a SQL statement or fatal-error details.
+## 2 User module
 
-The full suite contained **24 passing tests with no failures or skips**. The final run freshly imported the revised SQL into `online_shopping_c_verification` (only the database identifier was substituted), used a second PHP process on port 8089 and selected that schema through DB_NAME. It completed in 24.700 seconds; the raw test record is in final-test-results.txt. PHP lint passed for every PHP file, including the preserved historical scaffold. JavaScript syntax checking passed for `web/assets/auth.js`.
+The final suite contains **54 tests: 54 passed, zero failures, zero skips**, in **63.223 seconds**. The original 15 HTTP and 9 database test method names remain present. The expanded suite consists of 30 HTTP/configuration tests, 12 database tests, 3 pure input-rule tests, 5 actual PHP file-lock/state tests and 4 safety-refusal tests. The complete raw result is final-test-results.txt.
 
-## Reproduce the automated checks
+Coverage includes registration/hash storage, duplicates, malformed fields/actions, SQL injection, Unicode character/UTF-8 byte boundaries, strict phone syntax, CSRF, protected routes, role/status changes, Windows filename variants, session rotation/idle expiration/storage retention, abnormal logout methods, database lookup failure and old-cookie replay. Production checks cover missing configuration, disabled public demo credentials after rehash, ordinary new accounts, and rejection of demo/unmarked sessions before and after password rotation. A row-lock-coordinated race verifies that rehash cannot overwrite a concurrent password change.
 
-Run only against a disposable seeded database. The HTTP suite creates unique `auth_test_` users and deletes those accounts afterward; one test temporarily renames the user table and restores it in a finally block. Another test creates and drops a uniquely named auth_db_probe_ database to verify DB_NAME selection; this requires CREATE/DROP DATABASE privileges on the isolated test server. Do not run it while others are using the same database. No mock database or mock HTTP server is used.
+Rate-limit tests use actual PHP processes and private files. They verify cross-cookie/case-insensitive limits, IP-wide limits, success clearing, expiry, corrupt/empty-state refusal, concurrent reservations, overlapping success/failure outcomes, stale-window settlement and preservation of committed blocked state. Complete temporary writes are synced and atomically renamed under a stable lock.
 
-Start PHP from the repository root after configuring the same test database. Use a dedicated session directory to enable the timeout fixture:
+## 3 Test safety and reproduction
 
-```powershell
-New-Item -ItemType Directory -Force .local/sessions | Out-Null
-$env:DB_PORT = '3307'
-php -d session.save_path=.local/sessions -S 127.0.0.1:8088 -t web
-```
-
-In a second terminal, with `mysql` on PATH:
+Do not run the mutating suites directly against a configured team database. The supported entry point creates a NEW owned MySQL instance, a randomly named disposable schema, a limited application DB account, three private PHP test services and run-local session/rate storage. The instance-root must not exist. It is never reused or recursively deleted by the runner.
 
 ```powershell
-$env:DB_PORT = '3307'
-$env:APP_URL = 'http://127.0.0.1:8088'
-$env:PHP_SESSION_DIR = (Resolve-Path .local/sessions).Path
-$env:PHP_BIN = (Get-Command php).Source
-python -m unittest discover -s tests -p '*_test.py' -v
-Get-ChildItem web -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
-node --check web/assets/auth.js
+python tools/verify_member_c.py `
+  --mysqld 'C:/Program Files/MySQL/MySQL Server 8.0/bin/mysqld.exe' `
+  --mysql 'C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe' `
+  --php '.local/php/php.exe' `
+  --instance-root 'C:/Temp/member-c-audit-NEW-RUN' `
+  --mysql-port 3320 --http-port 8110
 ```
 
-`MYSQL_BIN` selects a MySQL client executable if needed. The test client reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `MYSQL_PWD`; PHP reads `DB_PASSWORD`. Set the matching password variables locally if the test instance requires one. Neither test reads the ignored PHP local configuration file, so set matching environment values in both terminals. `PHP_SESSION_DIR` must match the PHP server's session.save_path. Without it, the idle-expiration and retention tests are explicitly skipped. PHP_BIN selects the PHP CLI for the retention test. The mixed-case route test runs on Windows and is skipped on case-sensitive platforms.
+Use actual local executable paths and free ports. The runner also supports PHP on PATH; the final run exercised that default after adding the portable runtime directory to PATH. Without --keep, owned processes stop even when tests fail. With --keep, they remain only after a successful run for browser inspection; private manifests record the owned PIDs. Data/log directories are retained for diagnosis.
 
-## Browser evidence
+Database changes require explicit opt-in plus a generated manifest/token, a nondefault loopback port, disposable schema namespace, owner marker, matching server UUID and actual data directory. Before HTTP requests, a generated private test router proves the live PHP PID, mode and actual database identity with a challenge/HMAC. This router exists only under ignored .local and is not a product endpoint. Redirects are subject to the same target ownership checks. Session-file/GC operations validate the manifest's exact run-local directory and PHP executable. Refusal tests verify remote/default/shared targets, bad tokens, foreign services and directory overrides are rejected before mutations.
 
-The desktop sign-in, registration, account and logout-confirmation pages were visually inspected and captured. The mobile sign-in and registration forms were inspected using a narrow viewport override, which was reset afterward. The mobile DOM reported equal content and viewport widths (375 CSS pixels), with no horizontal overflow. Screenshots are real browser output, stored in `screenshots/01-sign-in.jpg` through `06-mobile-register.jpg`.
+## 4 Browser verification and screenshots
 
-## Integration limits
+A real browser opened the final service at port 8110. A three-character Unicode password was rejected with the English custom message. A new customer, audit_new_customer, was then registered with a 24-code-point, 72-byte UTF-8 password and an international-format phone number. The browser displayed registration success, successfully signed in, displayed the new customer's actual profile, signed out and redirected a subsequent account.php visit to index.php. That user is local runtime evidence, not an extra seed record.
 
-The tested flow is Member C's user module. Product CRUD, checkout/inventory transactions, native model source files and E's nine-query demo are separate deliverables. The original home/admin product implementation is protected by a temporary redirect until D ports it. The server-side hashes replace the legacy MD5 approach; existing campus_trade accounts are not migrated. The script creates a new database and supplies fictional accounts.
+Desktop and mobile sign-in/registration were inspected. Mobile document content width equaled its 375 CSS-pixel viewport width. The viewport override was reset. The existing CSS layout was retained. The original six screenshots remain as earlier reference; final screenshots 07-16 are indexed in screenshots/README.md.
+
+Database screenshots display actual recorded MySQL command-line output in a browser. They are explicitly not native Workbench/terminal screenshots. Complete unedited CLI output is supplied under evidence/, including the import; the import screenshot is a labelled excerpt. No query result was invented, and no screenshot was composited or edited.
+
+## 5 Full source and material review
+
+All first-party C PHP, JavaScript, tests, helper tools, SQL and English documents were reviewed, including unchanged files. Every PHP file in web, including preserved D scaffolding, passed php -l; auth.js passed node --check; every test/tool Python file passed compilation. Bootstrap/CSS layout and D's historical files were preserved. The fresh reviewer examined the whole working tree and identified additional isolation, concurrency and session issues; fixes and their regression evidence are recorded in review.md.
+
+## 6 Delivery and open team decisions
+
+The C-only ZIP and external/internal patch are generated from the same committed source list, excluding runtime state, credentials, private manifests, temporary router and internal planning files. Packaging checks source hashes, archive integrity and patch application against the verified remote base. The patch is ready for review; it is not an automatic merge or a whole-team final-acceptance certificate.
+
+B/D/E and the group leader must confirm the normalization exception/decomposition choice. The group leader must update the stale root README. D must adapt the legacy queries/UI, add role/CSRF checks to new actions and then remove only the marked transitional route block. No teammate's module was replaced and no remote write was made.

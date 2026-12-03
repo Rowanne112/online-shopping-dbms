@@ -1,34 +1,59 @@
-Date: 2026-12-03 Asia/Shanghai
-Runtime: PHP 8.4.28; MySQL 8.0.46; Python 3.13
-DB_NAME=online_shopping_c_verification; DB_PORT=3307; APP_URL=http://127.0.0.1:8089
-Command: python -m unittest discover -s tests -p "*_test.py" -v
-
+test_anonymous_bad_logout_does_not_claim_signed_in (auth_http_test.AuthTests.test_anonymous_bad_logout_does_not_claim_signed_in) ... ok
 test_array_shaped_login_is_validation_error (auth_http_test.AuthTests.test_array_shaped_login_is_validation_error) ... ok
+test_corrupt_rate_storage_fails_closed_without_leaking_paths (auth_http_test.AuthTests.test_corrupt_rate_storage_fails_closed_without_leaking_paths) ... ok
 test_csrf_missing_wrong_and_array_are_rejected (auth_http_test.AuthTests.test_csrf_missing_wrong_and_array_are_rejected) ... ok
 test_database_query_failure_has_generic_english_response (auth_http_test.AuthTests.test_database_query_failure_has_generic_english_response) ... ok
 test_duplicate_username_and_email (auth_http_test.AuthTests.test_duplicate_username_and_email) ... ok
 test_frozen_user_and_role_changes_are_rechecked (auth_http_test.AuthTests.test_frozen_user_and_role_changes_are_rechecked) ... ok
 test_idle_expiration_revokes_session (auth_http_test.AuthTests.test_idle_expiration_revokes_session) ... ok
 test_invalid_registration_does_not_create_user (auth_http_test.AuthTests.test_invalid_registration_does_not_create_user) ... ok
+test_ip_limit_covers_attempts_against_different_users (auth_http_test.AuthTests.test_ip_limit_covers_attempts_against_different_users) ... ok
+test_login_limit_expires_without_sleeping (auth_http_test.AuthTests.test_login_limit_expires_without_sleeping) ... ok
+test_login_limit_survives_new_cookie_jar_and_username_case (auth_http_test.AuthTests.test_login_limit_survives_new_cookie_jar_and_username_case) ... ok
 test_logout_does_not_depend_on_database_availability (auth_http_test.AuthTests.test_logout_does_not_depend_on_database_availability) ... ok
+test_logout_rejects_unexpected_methods_without_ending_session (auth_http_test.AuthTests.test_logout_rejects_unexpected_methods_without_ending_session) ... ok
 test_logout_requires_csrf_and_invalidates_old_cookie (auth_http_test.AuthTests.test_logout_requires_csrf_and_invalidates_old_cookie) ... ok
+test_malformed_action_values_are_rejected (auth_http_test.AuthTests.test_malformed_action_values_are_rejected) ... ok
 test_mixed_case_legacy_routes_do_not_execute_old_queries (auth_http_test.AuthTests.test_mixed_case_legacy_routes_do_not_execute_old_queries) ... ok
 test_protected_routes_require_login (auth_http_test.AuthTests.test_protected_routes_require_login) ... ok
 test_registration_stores_hash_and_cannot_choose_admin (auth_http_test.AuthTests.test_registration_stores_hash_and_cannot_choose_admin) ... ok
+test_rehash_cannot_overwrite_concurrent_password_rotation (auth_http_test.AuthTests.test_rehash_cannot_overwrite_concurrent_password_rotation) ... ok
 test_session_rotation_roles_and_legacy_routes (auth_http_test.AuthTests.test_session_rotation_roles_and_legacy_routes) ... ok
 test_session_storage_retains_full_idle_window (auth_http_test.AuthTests.test_session_storage_retains_full_idle_window) ... ok
+test_success_clears_user_failure_counter (auth_http_test.AuthTests.test_success_clears_user_failure_counter) ... ok
+test_utf8_password_roundtrip_and_strict_phone_http (auth_http_test.AuthTests.test_utf8_password_roundtrip_and_strict_phone_http) ... ok
 test_wrong_password_frozen_account_and_sql_injection (auth_http_test.AuthTests.test_wrong_password_frozen_account_and_sql_injection) ... ok
+test_demo_and_unmarked_sessions_cannot_enter_production_after_rotation (auth_http_test.ProductionConfigTests.test_demo_and_unmarked_sessions_cannot_enter_production_after_rotation) ... ok
+test_demo_credentials_stay_disabled_after_rehash (auth_http_test.ProductionConfigTests.test_demo_credentials_stay_disabled_after_rehash) ... ok
+test_missing_database_credentials_fail_safely (auth_http_test.ProductionConfigTests.test_missing_database_credentials_fail_safely) ... ok
+test_public_demo_hashes_are_disabled_in_production (auth_http_test.ProductionConfigTests.test_public_demo_hashes_are_disabled_in_production) ... ok
+test_real_registered_account_works_in_production_mode (auth_http_test.ProductionConfigTests.test_real_registered_account_works_in_production_mode) ... ok
+test_all_nine_query_categories_have_meaningful_fixtures (database_test.DatabaseTests.test_all_nine_query_categories_have_meaningful_fixtures) ... ok
 test_checks_reject_invalid_price_stock_and_quantity (database_test.DatabaseTests.test_checks_reject_invalid_price_stock_and_quantity) ... ok
 test_database_selection_honors_db_name (database_test.DatabaseTests.test_database_selection_honors_db_name) ... ok
 test_foreign_key_and_address_ownership (database_test.DatabaseTests.test_foreign_key_and_address_ownership) ... ok
 test_historical_lines_prevent_product_deletion (database_test.DatabaseTests.test_historical_lines_prevent_product_deletion) ... ok
 test_multi_product_order_and_totals (database_test.DatabaseTests.test_multi_product_order_and_totals) ... ok
 test_orders_do_not_precede_product_availability (database_test.DatabaseTests.test_orders_do_not_precede_product_availability) ... ok
+test_payment_is_optional_and_complaint_ownership_is_enforced (database_test.DatabaseTests.test_payment_is_optional_and_complaint_ownership_is_enforced) ... ok
+test_primary_keys_are_added_after_empty_create_phase (database_test.DatabaseTests.test_primary_keys_are_added_after_empty_create_phase) ... ok
 test_query_fixtures_include_division_self_join_and_outer_join (database_test.DatabaseTests.test_query_fixtures_include_division_self_join_and_outer_join) ... ok
 test_schema_and_all_tables_have_ten_rows (database_test.DatabaseTests.test_schema_and_all_tables_have_ten_rows) ... ok
 test_unique_payment_and_order_lines (database_test.DatabaseTests.test_unique_payment_and_order_lines) ... ok
+test_password_counts_characters_as_well_as_bytes (input_rules_test.InputRulesTests.test_password_counts_characters_as_well_as_bytes) ... ok
+test_phone_accepts_only_documented_digit_format (input_rules_test.InputRulesTests.test_phone_accepts_only_documented_digit_format) ... ok
+test_utf8_password_boundaries_and_spaces (input_rules_test.InputRulesTests.test_utf8_password_boundaries_and_spaces) ... ok
+test_blocked_request_preserves_committed_state (rate_limit_test.RateLimitTests.test_blocked_request_preserves_committed_state) ... ok
+test_existing_empty_state_fails_closed (rate_limit_test.RateLimitTests.test_existing_empty_state_fails_closed) ... ok
+test_parallel_reservations_cannot_bypass_per_user_limit (rate_limit_test.RateLimitTests.test_parallel_reservations_cannot_bypass_per_user_limit) ... ok
+test_prior_window_settlement_cannot_release_new_window (rate_limit_test.RateLimitTests.test_prior_window_settlement_cannot_release_new_window) ... ok
+test_success_preserves_other_pending_failures (rate_limit_test.RateLimitTests.test_success_preserves_other_pending_failures) ... ok
+test_query_refuses_without_explicit_opt_in (safety_test.SafetyTests.test_query_refuses_without_explicit_opt_in) ... ok
+test_replacement_http_service_is_rejected (safety_test.SafetyTests.test_replacement_http_service_is_rejected) ... ok
+test_session_directory_override_is_rejected (safety_test.SafetyTests.test_session_directory_override_is_rejected) ... ok
+test_unsafe_manifest_fields_are_rejected_before_connection (safety_test.SafetyTests.test_unsafe_manifest_fields_are_rejected_before_connection) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 24.700s
+Ran 54 tests in 63.223s
 
 OK

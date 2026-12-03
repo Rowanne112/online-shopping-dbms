@@ -11,12 +11,24 @@ function db_connect(): mysqli
     if (!is_array($local)) throw new RuntimeException('Invalid local database configuration.');
     $value = static function (string $key, string $default) use ($local): string {
         $env = getenv($key);
-        return $env !== false ? $env : (string) ($local[$key] ?? $default);
+        $result = $env !== false ? $env : ($local[$key] ?? $default);
+        if (!is_string($result)) throw new RuntimeException('Database settings must be strings.');
+        return $result;
     };
+    $username = $value('DB_USER','');
+    $password = $value('DB_PASSWORD','');
+    $port = filter_var($value('DB_PORT','3306'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>65535]]);
+    if ($username === '' || $port === false || !extension_loaded('mysqli')) {
+        throw new RuntimeException('Explicit database configuration is required.');
+    }
+    if (getenv('APP_ENV') !== 'demo' && (strtolower($username) === 'root' || $password === '')) {
+        throw new RuntimeException('A dedicated database account and password are required.');
+    }
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $connection = new mysqli($value('DB_HOST','127.0.0.1'), $value('DB_USER','root'),
-        $value('DB_PASSWORD',''), $value('DB_NAME','online_shopping'), (int)$value('DB_PORT','3306'));
+    $connection = new mysqli($value('DB_HOST','127.0.0.1'),$username,$password,
+        $value('DB_NAME','online_shopping'),$port);
     $connection->set_charset('utf8mb4');
+    $connection->query("SET SESSION sql_mode='ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'");
     return $connection;
 }
 try {

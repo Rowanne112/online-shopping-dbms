@@ -32,9 +32,13 @@ All FK actions default to RESTRICT/NO ACTION except the cart/favorite cascades l
 | Many to many | Order to Product | Resolved by `order_item`; each order line refers to one order and one product. The same product may appear in many orders. |
 | Self reference | Category to Category | Each category has 0..1 parent and 0..N children. |
 
-LDM may show a conceptual mandatory Payment record created at checkout. PDM must show the actual optional edge: an FK on payment cannot force every order to have a payment row. Checkout should create header, lines and a pending payment within one transaction. It should also validate nonempty lines, use current product prices and reserve/decrement stock atomically. These checkout operations belong to the integrated shopping workflow, beyond C's authentication deliverable.
+Both LDM and PDM must show the same Order-Payment cardinality, 1:0..1: an FK on payment cannot force every order to have a payment row. Checkout should create header, lines and a pending payment within one transaction. It should also validate nonempty lines, use current product prices and reserve/decrement stock atomically. These checkout operations belong to the integrated shopping workflow, beyond C's authentication deliverable.
 
 ## Normalization and derived data
+
+Order and Complaint retain non-key functional dependencies and are not strictly in 3NF. See [the functional-dependency analysis and pending team decision](normalization.md). The existing field contract is preserved; composite foreign keys protect consistency but do not normalize these relations.
+
+All eleven primary keys are added by ALTER TABLE. Only after those keys exist do separate ALTER TABLE statements enable the nine AUTO_INCREMENT identifiers.
 
 The order header has no single `item_id`, no `pay_method` and no stored total. A line's unit price records the sale price, independent of the current catalog price. `v_order_summary.amount` sums `quantity * unit_price` and avoids redundant order totals. `payment.amount` records the payment event amount; the checkout application must compare it to the derived order total. Cross-table payment/stock/order-state consistency is not enforced by a CHECK constraint. Historical lines should not be edited after checkout.
 

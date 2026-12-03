@@ -4,19 +4,17 @@ Uses the mysql command-line client, with no third-party Python dependencies.
 Connection: MYSQL_BIN, DB_HOST, DB_PORT, DB_NAME, DB_USER, MYSQL_PWD. Never resets data.
 """
 import os
-import subprocess
 import unittest
-import uuid
+import re
+from pathlib import Path
+
+from test_environment import assert_isolated, probe_database, raw_mysql
+from fixture_queries import QUERIES
 
 
 def query(sql, database=True, success=True):
-    args = [os.getenv('MYSQL_BIN', 'mysql'), '--protocol=TCP',
-            '-h', os.getenv('DB_HOST', '127.0.0.1'),
-            '-P', os.getenv('DB_PORT', '3306'), '-u', os.getenv('DB_USER', 'root'),
-            '--default-character-set=utf8mb4', '--batch', '--skip-column-names']
-    if database:
-        args.append(os.getenv('DB_NAME','online_shopping'))
-    result = subprocess.run(args, input=sql, text=True, capture_output=True, encoding='utf-8')
+    assert_isolated()
+    result = raw_mysql(sql, os.environ['DB_NAME'] if database else None)
     if success and result.returncode:
         raise AssertionError(result.stderr.strip())
     if not success and not result.returncode:
@@ -25,21 +23,63 @@ def query(sql, database=True, success=True):
 
 
 class DatabaseTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        assert_isolated()
+
     def test_database_selection_honors_db_name(self):
-        scratch='auth_db_probe_'+uuid.uuid4().hex[:12]
         original=os.environ.get('DB_NAME')
-        query(f'CREATE DATABASE `{scratch}`; CREATE TABLE `{scratch}`.probe(value INT); '
-              f'INSERT INTO `{scratch}`.probe VALUES(42);',database=False)
-        try:
-            os.environ['DB_NAME']=scratch
-            actual,_=query('SELECT value FROM probe')
-            self.assertEqual(actual,'42')
-        finally:
-            if original is None:
-                os.environ.pop('DB_NAME',None)
-            else:
+        with probe_database() as scratch:
+            query(f'CREATE TABLE `{scratch}`.probe(value INT); '
+                  f'INSERT INTO `{scratch}`.probe VALUES(42);',database=False)
+            try:
+                os.environ['DB_NAME']=scratch
+                actual,_=query('SELECT value FROM probe')
+                self.assertEqual(actual,'42')
+            finally:
                 os.environ['DB_NAME']=original
-            query(f'DROP DATABASE `{scratch}`',database=False)
+
+    def test_primary_keys_are_added_after_empty_create_phase(self):
+        source=(Path(__file__).resolve().parents[1]/'sql/online_shopping.sql').read_text(encoding='utf-8')
+        with probe_database() as scratch:
+            source=source.replace('online_shopping',scratch)
+            boundary=re.search(r'^ALTER TABLE ',source,re.M).start()
+            query(source[:boundary],database=False)
+            count,_=query("SELECT COUNT(*) FROM information_schema.table_constraints "
+                          f"WHERE constraint_schema='{scratch}' AND constraint_type='PRIMARY KEY'")
+            self.assertEqual(count,'0')
+            query(f'USE `{scratch}`; '+source[boundary:],database=False)
+            count,_=query("SELECT COUNT(*) FROM information_schema.table_constraints "
+                          f"WHERE constraint_schema='{scratch}' AND constraint_type='PRIMARY KEY'")
+            self.assertEqual(count,'11')
+            count,_=query("SELECT COUNT(*) FROM information_schema.columns "
+                          f"WHERE table_schema='{scratch}' AND extra LIKE '%auto_increment%'")
+            self.assertEqual(count,'9')
+
+    def test_all_nine_query_categories_have_meaningful_fixtures(self):
+        actual={name:query(sql)[0] for name,sql in QUERIES.items()}
+        self.assertEqual(actual['single_table'],'8')
+        self.assertEqual(actual['inner_join'],'1\tAccessories\tadmin')
+        self.assertIn('10',actual['outer_join'].splitlines())
+        self.assertEqual(actual['self_join'],'2\n3')
+        self.assertIn('2\t5\t326.80',actual['aggregate_group_order'].splitlines())
+        self.assertEqual(actual['date_time'],'2026-12-01\t2026\t12')
+        self.assertEqual(actual['subquery'],'4')
+        self.assertEqual(actual['correlated_subquery'],'1\n3\n5\n8')
+        self.assertEqual(actual['union'],'1\n2\n3')
+        self.assertEqual(actual['intersect'],'1')
+        self.assertEqual(actual['except'],'2')
+        self.assertEqual(actual['multi_table_join'],'1\t2\n2\t2')
+        self.assertEqual(actual['division'],'user1')
+
+    def test_payment_is_optional_and_complaint_ownership_is_enforced(self):
+        count,_=query('START TRANSACTION; INSERT INTO `order`(buyer_id,address_id) VALUES(2,1); '
+                      'SELECT COUNT(*) FROM payment WHERE order_id=LAST_INSERT_ID(); ROLLBACK;')
+        self.assertEqual(count,'0')
+        for values in [(1,3,2),(1,1,3)]:
+            _,error=query("START TRANSACTION; INSERT INTO complaint(order_id,order_item_id,complainant_id,category,reason) "
+                          f"VALUES{values+('other','Ownership probe')}; ROLLBACK;",success=False)
+            self.assertIn('foreign key constraint fails',error)
 
     def test_orders_do_not_precede_product_availability(self):
         count,_=query('SELECT COUNT(*) FROM `order` o JOIN order_item oi USING(order_id) '

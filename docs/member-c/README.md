@@ -12,8 +12,10 @@ Member C implements rubric 2.3 (MySQL scripts, 10 points) and 3.1 (user manageme
 | English text for A's report | [Report section](report-section.md) |
 | Reproduction commands and verified results | [Validation](validation.md), [test output](final-test-results.txt), [database output](database-results.txt) |
 | Independent review and corrections | [Review record](review.md) |
-| UI evidence for the report | [Screenshots](screenshots/) |
+| UI and MySQL screenshot evidence | [Screenshot index](screenshots/README.md) |
+| Normalization exceptions and team decision | [Functional dependencies](normalization.md) |
+| Change list, readiness and team actions | [PR summary](PR.md), [acceptance checklist](acceptance.md) |
 
-The Member C flow is complete. Product CRUD, the nine-query demonstration, LDM/PDM source models, the combined report and the presentation remain with their assigned owners. `sql/campus_trade.sql`, `web/home.php`, `web/admin.php`, `web/style.css` and `web/includes/db_functions.php` are the team's historical reference files. They do not define the new schema or the final Product implementation.
+The Member C flow passed the final 54-test and browser checks. The strict-3NF team decision remains open, as documented below. Product CRUD, the nine-query demonstration, LDM/PDM source models, the combined report and the presentation remain with their assigned owners. `sql/campus_trade.sql`, `web/home.php`, `web/admin.php`, `web/style.css` and `web/includes/db_functions.php` are the team's historical reference files. They do not define the new schema or the final Product implementation.
 
 The repository's root README still describes that historical scaffold. Use this directory for Member C setup and integration instructions. The new database is `online_shopping`; importing `campus_trade.sql` is unnecessary.

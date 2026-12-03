@@ -9,7 +9,10 @@ if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params(['lifetime'=>0,'path'=>'/',
         'secure'=>isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
         'httponly'=>true,'samesite'=>'Lax']);
-    session_start();
+    if (!@session_start()) {
+        http_response_code(503);
+        exit('The service is temporarily unavailable. Please try again later.');
+    }
 }
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');

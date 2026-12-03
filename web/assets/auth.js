@@ -21,9 +21,14 @@ else {
 const password = document.getElementById('r_password');
 const confirmation = document.getElementById('r_confirm');
 if (password && confirmation) {
-  const validate = () => confirmation.setCustomValidity(
-    confirmation.value && confirmation.value !== password.value ? 'Your passwords do not match.' : ''
-  );
+  const validate = () => {
+    const value = password.value;
+    const valid = [...value].length >= 8 && new TextEncoder().encode(value).length <= 72 && !value.includes('\0');
+    password.setCustomValidity(value && !valid ? 'Use at least 8 characters and at most 72 UTF-8 bytes.' : '');
+    confirmation.setCustomValidity(
+      confirmation.value && confirmation.value !== value ? 'Your passwords do not match.' : ''
+    );
+  };
   password.addEventListener('input', validate);
   confirmation.addEventListener('input', validate);
 }

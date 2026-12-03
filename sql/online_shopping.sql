@@ -1,5 +1,5 @@
 -- Online Shopping Platform: Member C database deliverable.
--- MySQL 8.0.16+ (enforced CHECK constraints), InnoDB, utf8mb4.
+-- MySQL 8.0.31+ (enforced CHECK constraints and native set operations), InnoDB, utf8mb4.
 -- Run on a NEW database. This script never drops existing data.
 -- Do not use mysql --force: an existing table must stop the import.
 -- The legacy campus_trade.sql is reference material, not a prerequisite.
@@ -9,26 +9,24 @@ USE online_shopping;
 SET NAMES utf8mb4;
 
 CREATE TABLE `user` (
-    user_id INT NOT NULL AUTO_INCREMENT,
+    user_id INT NOT NULL,
     username VARCHAR(32) NOT NULL,
     password VARCHAR(255) NOT NULL COMMENT 'PHP password_hash output; never MD5 or plaintext',
     role ENUM('user','admin') NOT NULL DEFAULT 'user',
     phone VARCHAR(20) NOT NULL,
     email VARCHAR(254) NULL,
     status TINYINT NOT NULL DEFAULT 1 COMMENT '1 active, 0 frozen',
-    register_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id)
+    register_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Registered customers and administrators';
 
 CREATE TABLE category (
-    category_id INT NOT NULL AUTO_INCREMENT,
+    category_id INT NOT NULL,
     parent_id INT NULL,
-    name VARCHAR(64) NOT NULL,
-    PRIMARY KEY (category_id)
+    name VARCHAR(64) NOT NULL
 ) ENGINE=InnoDB COMMENT='Product categories with optional parent category';
 
 CREATE TABLE product (
-    product_id INT NOT NULL AUTO_INCREMENT,
+    product_id INT NOT NULL,
     seller_id INT NOT NULL,
     category_id INT NOT NULL,
     sku VARCHAR(40) NOT NULL,
@@ -38,67 +36,60 @@ CREATE TABLE product (
     price DECIMAL(10,2) NOT NULL,
     stock INT NOT NULL DEFAULT 0,
     status TINYINT NOT NULL DEFAULT 1 COMMENT '1 listed, 0 unlisted',
-    post_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (product_id)
+    post_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Products; current stock is available inventory';
 
 CREATE TABLE address (
-    address_id INT NOT NULL AUTO_INCREMENT,
+    address_id INT NOT NULL,
     user_id INT NOT NULL,
     recipient VARCHAR(64) NOT NULL,
     phone VARCHAR(20) NOT NULL,
     region VARCHAR(128) NOT NULL,
     street VARCHAR(255) NOT NULL,
-    postal_code VARCHAR(16) NOT NULL,
-    PRIMARY KEY (address_id)
+    postal_code VARCHAR(16) NOT NULL
 ) ENGINE=InnoDB COMMENT='Customer shipping addresses; used addresses must be retained';
 
 CREATE TABLE `order` (
-    order_id INT NOT NULL AUTO_INCREMENT,
+    order_id INT NOT NULL,
     buyer_id INT NOT NULL,
     address_id INT NOT NULL,
     status TINYINT NOT NULL DEFAULT 0 COMMENT '0 pending, 1 paid, 2 completed, 3 cancelled',
-    order_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (order_id)
+    order_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Order headers; totals are derived from order_item';
 
 CREATE TABLE order_item (
-    order_item_id INT NOT NULL AUTO_INCREMENT,
+    order_item_id INT NOT NULL,
     order_id INT NOT NULL,
     product_id INT NOT NULL,
     quantity INT NOT NULL,
-    unit_price DECIMAL(10,2) NOT NULL COMMENT 'Immutable price snapshot at checkout',
-    PRIMARY KEY (order_item_id)
+    unit_price DECIMAL(10,2) NOT NULL COMMENT 'Immutable price snapshot at checkout'
 ) ENGINE=InnoDB COMMENT='Association between orders and products; supports multiple products';
 
 CREATE TABLE payment (
-    payment_id INT NOT NULL AUTO_INCREMENT,
+    payment_id INT NOT NULL,
     order_id INT NOT NULL,
     amount DECIMAL(12,2) NOT NULL,
     method ENUM('alipay','wechat','card') NOT NULL DEFAULT 'card',
     status ENUM('pending','success','failed') NOT NULL DEFAULT 'pending',
     transaction_ref VARCHAR(64) NULL,
-    paid_time DATETIME NULL,
-    PRIMARY KEY (payment_id)
-) ENGINE=InnoDB COMMENT='One simulated payment record per order; no external gateway';
+    paid_time DATETIME NULL
+) ENGINE=InnoDB COMMENT='Order to Payment is 1:0..1; simulated payments only';
 
 CREATE TABLE favorite (
     user_id INT NOT NULL,
     product_id INT NOT NULL,
-    fav_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, product_id)
+    fav_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Customer product favorites';
 
 CREATE TABLE cart (
     user_id INT NOT NULL,
     product_id INT NOT NULL,
     quantity INT NOT NULL DEFAULT 1,
-    add_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, product_id)
+    add_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Customer shopping cart lines';
 
 CREATE TABLE complaint (
-    complaint_id INT NOT NULL AUTO_INCREMENT,
+    complaint_id INT NOT NULL,
     order_id INT NOT NULL,
     order_item_id INT NOT NULL,
     complainant_id INT NOT NULL,
@@ -106,20 +97,45 @@ CREATE TABLE complaint (
     reason VARCHAR(255) NOT NULL,
     handle_advice VARCHAR(255) NULL,
     handle_time DATETIME NULL,
-    status TINYINT NOT NULL DEFAULT 0 COMMENT '0 pending, 1 handled',
-    PRIMARY KEY (complaint_id)
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '0 pending, 1 handled'
 ) ENGINE=InnoDB COMMENT='Buyer complaint about a specific order line';
 
 CREATE TABLE notice (
-    notice_id INT NOT NULL AUTO_INCREMENT,
+    notice_id INT NOT NULL,
     publisher_id INT NOT NULL,
     title VARCHAR(128) NOT NULL,
     content TEXT NOT NULL,
-    publish_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (notice_id)
+    publish_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Platform announcements';
 
--- Explicit keys, relationship constraints and domain checks.
+-- The order and complaint tables retain documented redundancy for the team contract.
+-- Composite FKs enforce ownership; they do not prove strict 3NF (see schema.md).
+
+-- Phase 2: add all primary keys with ALTER TABLE, as required by the rubric.
+ALTER TABLE `user` ADD PRIMARY KEY (user_id);
+ALTER TABLE category ADD PRIMARY KEY (category_id);
+ALTER TABLE product ADD PRIMARY KEY (product_id);
+ALTER TABLE address ADD PRIMARY KEY (address_id);
+ALTER TABLE `order` ADD PRIMARY KEY (order_id);
+ALTER TABLE order_item ADD PRIMARY KEY (order_item_id);
+ALTER TABLE payment ADD PRIMARY KEY (payment_id);
+ALTER TABLE favorite ADD PRIMARY KEY (user_id,product_id);
+ALTER TABLE cart ADD PRIMARY KEY (user_id,product_id);
+ALTER TABLE complaint ADD PRIMARY KEY (complaint_id);
+ALTER TABLE notice ADD PRIMARY KEY (notice_id);
+
+-- Phase 3: enable generated IDs only AFTER their supporting keys exist.
+ALTER TABLE `user` MODIFY user_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE category MODIFY category_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE product MODIFY product_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE address MODIFY address_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE `order` MODIFY order_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE order_item MODIFY order_item_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE payment MODIFY payment_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE complaint MODIFY complaint_id INT NOT NULL AUTO_INCREMENT;
+ALTER TABLE notice MODIFY notice_id INT NOT NULL AUTO_INCREMENT;
+
+-- Phase 4: explicit unique/foreign keys and domain constraints.
 ALTER TABLE `user`
     ADD CONSTRAINT uq_user_username UNIQUE (username),
     ADD CONSTRAINT uq_user_email UNIQUE (email),
@@ -200,6 +216,8 @@ SELECT o.order_id,o.buyer_id,o.address_id,o.status,o.order_time,
 FROM `order` o LEFT JOIN order_item oi ON o.order_id=oi.order_id
 GROUP BY o.order_id,o.buyer_id,o.address_id,o.status,o.order_time;
 
+-- DEMO DATA ONLY: public course accounts; do not import into a deployed service.
+-- The PHP module permits these seeded hashes only when APP_ENV=demo.
 -- Deterministic fictional demonstration data (not real customer data).
 -- Hash values below are generated by PHP password_hash, not SQL MD5.
 START TRANSACTION;

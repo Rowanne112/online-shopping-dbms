@@ -1,14 +1,23 @@
-# Member C independent review and fixes
+# Member C full review and corrections
 
-A fresh reviewer inspected the changes from the team's initial scaffold through commit b2340b3. The review identified three Important and three Minor observations. All six were reproduced with behavior tests and corrected in one fix pass; none were deferred. The executor treated the latter three as required correctness fixes because they affected the promised session window, malformed-input behavior and valid temporal query fixtures.
+The final audit used the teacher's rubric, the user's six acceptance areas and the repository collaboration rules. A fresh reviewer examined all first-party C source, including the new tests/tools and unchanged C code. This is separate from the earlier delivery's six-issue review. No Critical issue was reported; Important issues were held for correction before PR readiness.
 
-| Observation | Correction and regression evidence |
+| Finding or requirement | Final correction and evidence |
 | --- | --- |
-| Database failure prevented logout | A valid logout POST validates CSRF and destroys its session before any database lookup. `test_logout_does_not_depend_on_database_availability` failed with 503 before the fix and passed after it. |
-| Windows filename capitalization bypassed legacy redirect | The guard compares resolved executing-file paths using Windows-aware case handling. `test_mixed_case_legacy_routes_do_not_execute_old_queries` reproduces both legacy pages as an administrator. |
-| Database test client ignored DB_NAME | Both the client connection and metadata query follow the selected schema. `test_database_selection_honors_db_name` uses a uniquely named scratch schema with a distinct marker value. |
-| Session storage could be collected after 24 minutes | Storage retention is set to at least 1800 seconds, with dedicated-storage setup instructions. `test_session_storage_retains_full_idle_window` runs PHP's actual collector against a session file aged 25 minutes and verifies the user remains authenticated. |
-| Array-shaped optional email was silently discarded | Registration rejects non-string values for every registration field before normalization. The invalid-registration test now includes an email array. |
-| Some orders preceded product listing dates | Listing dates precede the seed orders. `test_orders_do_not_precede_product_availability` rejects impossible purchase chronology. |
+| Primary keys declared in CREATE TABLE | All eleven PKs are added with ALTER TABLE; nine AUTO_INCREMENT columns are enabled only after their keys exist. The phase execution test checks the intermediate and final metadata. |
+| Incorrect blanket normalization implication | normalization.md identifies address_id -> buyer_id in Order and order_item_id -> order_id -> complainant_id in Complaint. Fields are preserved and exceptions require team confirmation. |
+| Password and phone boundaries | JavaScript/PHP agree on eight Unicode code points and 72 UTF-8 bytes. Phone syntax is explicit. Pure and real HTTP tests cover limits and Unicode round trips. |
+| Malformed actions/logout methods | Invalid action values/shapes return 400, invalid CSRF 403, unsupported methods 405. Anonymous failures no longer claim an authenticated identity. |
+| Missing login-frequency protection | Cross-session, case-insensitive user/IP and IP-wide fixed-window throttling; 429 with Retry-After; actual file/process concurrency tests. |
+| Reservations erased or applied to another window | Each in-flight check owns a random ticket. Success clears confirmed user failures while preserving others' pending checks. Late settlements cannot consume a new window's tickets. |
+| Truncation could discard committed failures | A stable separate lock protects complete synced temporary writes and atomic rename. Empty/corrupt existing state fails closed; blocked reads do not rewrite it. |
+| Public demo credentials/default database login | Explicit DB account required; no implicit root/empty password. Demo passwords require explicit demo mode and remain blocked after rehash. Production accepts a proper new ordinary account. |
+| Demo session migration after password rotation | Login records authentication mode and demo-credential use. Production rejects demo-origin and old unmarked sessions, even after the stored password changes. |
+| Concurrent password rotation overwritten by rehash | Rehash UPDATE compares the previously verified hash; a lost race rejects authentication. An actual MySQL row lock coordinates the regression. |
+| Arbitrary test DB/HTTP/filesystem target | Manifest/token, UUID, data directory, namespace, private PHP ownership handshake and exact private storage checks precede mutations. Foreign HTTP service and directory-override tests exercise refusal. |
+| Runner default PHP path and local-config fallback | Executables are resolved once via PATH; missing-credential service uses explicit empty overrides. The default PHP lookup was exercised in the final full run. |
+| Version/document drift | All delivered C materials use MySQL 8.0.31+. Historical internal plan floors were aligned as well. Root README correction remains with the group leader. |
 
-Each regression was observed failing before its correction. The whole suite after the changes contains 24 tests. The reviewer did not inspect future Product CRUD, E's nine-query implementation or checkout transactions; their separate owners must integrate those behaviors, as described in handoff.md. No changes were made to D's preserved implementation files.
+All original 24 tests were retained. Final evidence: 54/54 passed, no skips; raw output and browser/CLI records are attached. No source claim depends on a second reviewer rerunning destructive tests; the fresh reviewer stayed read-only, and the implementer exercised the full regressions on a newly owned instance.
+
+The reviewer did not certify minimum runtime versions, inspect the final archive/browser captures, or complete D/E implementation, final LDM/PDM files or the team's strict-3NF decision. The implementer separately inspected the browser captures and archive/source consistency. The remaining team decisions are explicit in handoff.md and normalization.md. There are no deferred code findings in this delivery; teacher-wide strict-3NF compliance is not claimed.
