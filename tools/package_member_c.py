@@ -107,7 +107,8 @@ delivery-manifest.json contains committed-source and patch SHA-256 hashes.
     external.write_bytes(patch)
     check = ROOT/'.local'/('package-check-'+uuid.uuid4().hex[:12])
     check.mkdir(parents=True, exist_ok=False)
-    with zipfile.ZipFile(io.BytesIO(git('archive', '--format=zip', BASE))) as base:
+    # git archive honors core.autocrlf; force committed LF bytes on Windows.
+    with zipfile.ZipFile(io.BytesIO(git('-c', 'core.autocrlf=false', 'archive', '--format=zip', BASE))) as base:
         for item in base.infolist():
             assert (check/item.filename).resolve().is_relative_to(check.resolve())
         base.extractall(check)
