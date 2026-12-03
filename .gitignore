@@ -1,0 +1,4 @@
+.local/
+.superpowers/
+web/includes/db_config.local.php
+__pycache__/

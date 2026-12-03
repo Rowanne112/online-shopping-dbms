@@ -1,0 +1,72 @@
+RECORDED MYSQL CLI IMPORT - FIRST 70 LINES
+Complete unedited output: mysql-import-complete.txt
+
+--------------
+CREATE DATABASE IF NOT EXISTS member_c_test_4c2b0bda6ba5
+    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+CREATE TABLE `user` (
+    user_id INT NOT NULL,
+    username VARCHAR(32) NOT NULL,
+    password VARCHAR(255) NOT NULL COMMENT 'PHP password_hash output; never MD5 or plaintext',
+    role ENUM('user','admin') NOT NULL DEFAULT 'user',
+    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(254) NULL,
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1 active, 0 frozen',
+    register_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB COMMENT='Registered customers and administrators'
+--------------
+
+Query OK, 0 rows affected (0.05 sec)
+
+--------------
+CREATE TABLE category (
+    category_id INT NOT NULL,
+    parent_id INT NULL,
+    name VARCHAR(64) NOT NULL
+) ENGINE=InnoDB COMMENT='Product categories with optional parent category'
+--------------
+
+Query OK, 0 rows affected (0.06 sec)
+
+--------------
+CREATE TABLE product (
+    product_id INT NOT NULL,
+    seller_id INT NOT NULL,
+    category_id INT NOT NULL,
+    sku VARCHAR(40) NOT NULL,
+    title VARCHAR(128) NOT NULL,
+    description TEXT NOT NULL,
+    specification VARCHAR(255) NOT NULL DEFAULT '',
+    price DECIMAL(10,2) NOT NULL,
+    stock INT NOT NULL DEFAULT 0,
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1 listed, 0 unlisted',
+    post_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB COMMENT='Products; current stock is available inventory'
+--------------
+
+Query OK, 0 rows affected (0.04 sec)
+
+--------------
+CREATE TABLE address (
+    address_id INT NOT NULL,
+    user_id INT NOT NULL,
+    recipient VARCHAR(64) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    region VARCHAR(128) NOT NULL,
+    street VARCHAR(255) NOT NULL,
+    postal_code VARCHAR(16) NOT NULL
+) ENGINE=InnoDB COMMENT='Customer shipping addresses; used addresses must be retained'
+--------------
+
+Query OK, 0 rows affected (0.03 sec)
