@@ -1,73 +1,116 @@
 # Online Shopping Platform · DBMS Course Project
 
-> 深圳大学《数据库系统》课程大作业 · **在线购物平台**（全英文交付）
-> 组长：D · CRUD 实体：**Product** · 队名待定
+Shenzhen University database systems course project. Member C's UI, current schema comments and report materials are in English. Product is the team's CRUD entity.
 
-## 这是什么仓库
+## Current implementation
 
-本仓库存放 **在线购物平台** 项目的数据库建模脚本与 Web 应用层代码。
+Member C's database and user module were integrated through [PR #1](https://github.com/Rowanne112/online-shopping-dbms/pull/1). The current database script is **[sql/online_shopping.sql](sql/online_shopping.sql)** and the database name is `online_shopping`.
 
-当前 `sql/` 与 `web/` 下的代码是**可复用骨架**，来自本人此前完成的一个课程实验（校园二手物品转让平台）。该实验场景与本大作业相近，其库结构、PHP 数据访问层与页面骨架可直接改造起步。**这是起点，不是最终成品**——大作业要求在实体数量、关系标注、SQL 种类、交付语言上都有更高标准，详见 [`docs/reuse-guide.md`](docs/reuse-guide.md)。
+- Eleven tables: User, Category, Product, Address, Order, Order Item, Payment, Favorite, Cart, Complaint and Notice.
+- Primary keys added with `ALTER TABLE`, followed by `AUTO_INCREMENT`, unique/foreign keys and domain constraints; seven explicit non-key indexes and two views.
+- At least ten fictional rows per table, 137 seed rows in total, with fixture coverage for the nine query categories.
+- English registration, sign-in, protected account page and CSRF-protected sign-out; prepared statements, password hashing, session controls and cross-session login throttling.
 
-## 技术栈
+The complete shopping application is still being integrated. `home.php`, `admin.php` and `includes/db_functions.php` retain the historical campus-trade implementation. Their entry routes are temporarily redirected by `auth_check.php` until D adapts their SQL and UI. See the [integration handoff](docs/member-c/handoff.md) before removing that marked block; keep the authentication checks.
 
-| 层 | 技术 |
-|---|---|
-| 数据库 | MySQL（建库脚本 / 视图 / 索引 / 触发器 / 存储过程） |
-| Web 后端 | PHP + mysqli（预处理语句，防 SQL 注入） |
-| 前端 | HTML5 + CSS3 |
+## Requirements
 
-## 目录结构
+| Component | Requirement |
+| --- | --- |
+| Database | MySQL **8.0.31+**, InnoDB and utf8mb4; native `INTERSECT`/`EXCEPT` are used by fixture checks |
+| Backend | PHP **8.1+** with mysqli/mysqlnd |
+| Frontend | HTML, CSS, JavaScript and locally bundled Bootstrap 5.3.3 |
+| Test runner | Python **3.9+**, plus local MySQL server/client and PHP executables |
 
-```
-.
-├── sql/
-│   └── campus_trade.sql          # 历史实验建库脚本：8 实体 7 联系，含视图/索引/触发器/存储过程/测试数据
-├── web/
-│   ├── index.php                 # 登录 / 注册入口
-│   ├── home.php                  # 前台：商品浏览、搜索、购物车、收藏、下单
-│   ├── admin.php                 # 后台：商品管理、投诉处理
-│   ├── logout.php                # 退出登录
-│   ├── style.css                 # 页面样式
-│   └── includes/
-│       ├── db_config.php         # 数据库连接配置（本地开发默认值）
-│       ├── auth_check.php        # 登录鉴权
-│       └── db_functions.php      # 15 个增删改查函数（可整体改造复用）
-├── CONTRIBUTING.md               # 小组协作规则：分支命名、PR 流程、提交规范
-└── docs/
-    └── reuse-guide.md            # 复用改造清单：哪些能直接改、哪些必须重写
+Actual acceptance used MySQL 8.0.46, PHP 8.4.28 and Python 3.13. The minimum versions were not separately executed. Bootstrap's [MIT license](web/assets/bootstrap.LICENSE) is included.
+
+## Local setup
+
+Run these commands from the repository root. Detailed environment and integration instructions are in [Member C setup](docs/member-c/setup.md).
+
+### 1. Import the current schema
+
+Use a schema-administration connection on a new development database:
+
+```powershell
+mysql -u YOUR_SCHEMA_ADMIN -p --default-character-set=utf8mb4 --execute="source sql/online_shopping.sql"
 ```
 
-## 参与协作
+The script creates `online_shopping`. It stops at an existing table; do not use `--force` or replay it over an existing installation. MySQL DDL implicitly commits, so inspect partial state after an interrupted import. `sql/campus_trade.sql` is historical reference and must not be imported for this setup.
 
-本仓库为小组共同开发，提交代码前请先阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)：一人一分支、不直接推 `main`、只改自己模块，通过 Pull Request 合并。
+### 2. Supply explicit application credentials
 
-## 本地运行
+Create a dedicated MySQL application account with `SELECT`, `INSERT`, `UPDATE` and `DELETE` privileges on `online_shopping.*`, then copy the configuration example:
 
-```bash
-# 1. 导入建库脚本
-mysql -u root -p < sql/campus_trade.sql
-
-# 2. 修改 web/includes/db_config.php 中的连接参数
-#    $conn = new mysqli('localhost', 'root', '', 'campus_trade');
-
-# 3. 将 web/ 目录置于 PHP + MySQL 环境（如 XAMPP / phpStudy）下访问
-#    默认账号：admin / admin123（管理员）、user1 / u1pass123（普通用户）
+```powershell
+Copy-Item web/includes/db_config.local.example.php web/includes/db_config.local.php
 ```
 
-> 注意：脚本中的邮箱（`@example.edu`）、手机号（`1380000000x`）均为虚构测试数据，不含真实个人信息。
+Edit the ignored `db_config.local.php` with that account's real local credentials. The example's username/password are placeholders. Do not edit or commit credentials in the shared `db_config.php`. Alternatively set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` in the PHP process environment; environment variables take precedence.
 
-## 复用边界（重要）
+There is no implicit root/empty-password connection. Missing configuration returns a generic 503 response. Production mode also rejects root or an empty database password.
 
-本仓库的代码是历史实验场景，**必须按大作业要求改造**，不能整份照搬：
+### 3. Start the local course demonstration
 
-1. **8 实体 → ≥10 实体**：至少补 2 个（建议 `address`、`order_item`、`payment`）。
-2. **订单一单多品**：历史 `order.item_id` 为 UNIQUE（一单一品），电商需拆出 `order_item` 形成 N:N。
-3. **四种关系标注**：1:1 / 1:N / N:1 / N:N 需在 LDM 中重画标明。
-4. **全英文交付**：表名注释、界面、按钮、报错、报告、PPT 全部英文。
-5. **9 类 SQL 自行编写**：除法查询、相关子查询、集合运算等无现成答案，需独立实现。
+```powershell
+$env:APP_ENV = 'demo'
+New-Item -ItemType Directory -Force .local/sessions | Out-Null
+$env:LOGIN_RATE_LIMIT_DIR = Join-Path (Get-Location) '.local/login-rate-limit'
+php -d session.save_path=.local/sessions -d display_errors=0 -S 127.0.0.1:8088 -t web
+```
 
-## 我的角色
+Open **http://127.0.0.1:8088/index.php**. Successful sign-in opens `account.php`. Configure the same credentials, mode and private storage when using Apache/phpStudy or another PHP SAPI. PHP's built-in server is for local demonstration only.
 
-- 组长：统筹分工、收齐材料打包提交
-- 技术负责：Product 模块的 CRUD 实现（`db_functions.php` 中 `addItem` / `updateItem` / `deleteItem` / `browseItems` 可直接改造）、演示 PPT
+Public fictional course accounts require `APP_ENV` to be exactly `demo`:
+
+| Username | Password | State |
+| --- | --- | --- |
+| `admin` | `admin123` | Active administrator |
+| `user1` through `user10` | `u1pass123` | Active customers |
+| `frozen` | `Frozen123!` | Frozen; sign-in rejected |
+
+Any other or unset `APP_ENV` uses production behavior, which blocks known public demo passwords and demo-origin sessions. New ordinary registrations work in production mode with proper database credentials. The seed data and public accounts are for coursework, not deployment; keep sessions and rate-limit files outside the web root and use HTTPS for deployment.
+
+## Verification and evidence
+
+The original 24-test baseline and the expanded **54-test suite** passed on isolated real MySQL/PHP instances, with no skips. The 54-test suite was also rerun successfully before merging PR #1. Desktop/mobile browser checks covered registration, new-account sign-in and access interception after sign-out.
+
+- [Acceptance checklist](docs/member-c/acceptance.md), [raw test output](docs/member-c/final-test-results.txt) and [reproduction/safety details](docs/member-c/validation.md).
+- [Screenshot index](docs/member-c/screenshots/README.md) and [recorded MySQL evidence](docs/member-c/evidence/mysql-identity-and-counts.txt). MySQL screenshots transparently display genuine recorded CLI output in a browser.
+- `tools/verify_member_c.py` creates a **new owned MySQL instance** and disposable schema before running mutating tests. Use the documented runner with a new instance directory and free nondefault ports; do not point the tests at a shared database or run them directly against the team installation.
+
+## Modeling and team integration
+
+Order–Payment is **1:0..1**: every payment belongs to one order, while an order may have no payment row. All seed orders currently have one payment row. The integrated checkout workflow should create the order header, lines and a pending payment in one transaction.
+
+Order and Complaint retain redundant ownership/reference fields for the team contract and are **not strictly in 3NF** under the documented dependencies. Composite foreign keys enforce consistency but do not remove those dependencies. B, D and E must agree on the exceptions or a coordinated decomposition before claiming that all physical tables satisfy 3NF. See the [normalization analysis](docs/member-c/normalization.md) and [schema dictionary](docs/member-c/schema.md).
+
+| Member | Assigned work / next integration step |
+| --- | --- |
+| A | Requirements and combined English report; reuse the [Member C report materials](docs/member-c/report-section.md) |
+| B | Final LDM/PDM aligned with the current SQL, cardinalities and normalization decision |
+| C | Database and user module; [deliverables and handoff](docs/member-c/README.md) |
+| D / group leader | Product CRUD, legacy-page adaptation, demonstration and final team integration |
+| E | Nine query implementations, explanations and demonstration; C's fixture probes are supporting checks |
+
+The historical [reuse guide](docs/reuse-guide.md) describes the original scaffold and migration tasks; it is not the current installation guide. Model files, Product CRUD, the query demonstration and the combined report/presentation remain with their assigned owners.
+
+## Repository layout
+
+```text
+sql/online_shopping.sql              Current eleven-table schema and seed data
+sql/campus_trade.sql                 Historical reference only
+web/index.php                        English registration and sign-in
+web/account.php                      Protected account landing page
+web/logout.php                       Sign-out confirmation and POST action
+web/includes/                        Shared DB, auth, session and rate-limit helpers
+web/assets/                          Current user UI and bundled Bootstrap
+web/home.php, web/admin.php           Historical pages awaiting D's integration
+web/includes/db_functions.php        Historical data-access code for D to adapt
+tests/                               Database, HTTP, input, concurrency and safety checks
+tools/                               Isolated runner, evidence export and C packaging
+docs/member-c/                       Setup, schema, report materials, evidence and handoff
+CONTRIBUTING.md                      Team branch and PR rules
+```
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. Work on a personal/topic branch, keep changes within the agreed scope and merge through a PR. Do not push directly to `main` or commit private configuration/runtime files. The group leader coordinates shared-file updates and the final combined submission.
