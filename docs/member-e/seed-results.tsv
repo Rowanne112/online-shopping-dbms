@@ -1,0 +1,44 @@
+sku	title	stock	price
+SPT-001	Yoga Mat	0	79.00
+COM-001	Notebook Computer	12	3999.00
+BOK-001	Database Workbook	25	68.00
+ACC-003	Laptop Stand	30	129.00
+category	parent_category	direct_listings
+Accessories	Electronics	3
+Books	NULL	1
+Clothing	NULL	1
+Computers	Electronics	1
+Electronics	NULL	0
+Home	NULL	2
+Kitchen	Home	1
+Sports	NULL	1
+Stationery	NULL	1
+Travel	NULL	0
+category	orders	units	sales
+Accessories	4	6	473.60
+Home	2	4	236.00
+Kitchen	3	4	236.00
+Books	3	3	204.00
+Clothing	2	2	78.00
+order_month	paid_orders	first_payment_date	avg_minutes_to_pay
+2026-11	8	2026-11-01	5.00
+2026-12	1	2026-12-01	5.00
+order_id	order_time	amount
+3	2026-11-05 10:00:00	4088.00
+sku	title	price
+ACC-003	Laptop Stand	129.00
+ACC-001	Wireless Mouse	99.90
+HOM-001	Desk Lamp	89.00
+membership	sku	title
+Either list	ACC-001	Wireless Mouse
+Either list	ACC-002	USB-C Cable
+Either list	ACC-003	Laptop Stand
+Both lists	ACC-001	Wireless Mouse
+Saved only	ACC-002	USB-C Cable
+order_id	title	category	method	quantity	unit_price	line_total
+3	Notebook Computer	Computers	alipay	1	3999.00	3999.00
+3	Desk Lamp	Home	alipay	1	89.00	89.00
+11	Wireless Mouse	Accessories	wechat	1	95.00	95.00
+11	Database Workbook	Books	wechat	1	68.00	68.00
+user_id	username
+2	user1
