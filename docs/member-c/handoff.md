@@ -1,65 +1,55 @@
-# Member C integration handoff
+# Member C integration handoff after B's 3NF selection
+
+The team base for this follow-up is 9c193c5 (B PR #3 and E PR #4 merged). The current complete fresh-install script is sql/online_shopping.sql, database online_shopping. It implements B's selected 11-table/64-column/14-FK contract, including the approved [byte-exact trigger correction](trigger-correction.md). Read [schema](schema.md), [normalization](normalization.md) and [setup](setup.md).
 
 ## For B and the group leader
 
-Use `sql/online_shopping.sql` and [the schema dictionary](schema.md) for final LDM/PDM work. There are eleven tables, separation of order headers, order lines and payments, with explicit normalization exceptions in order and complaint, and explicit keys and domain constraints. Confirm the final PDM against this implementation before integration. Model files and diagrams remain B's deliverable; this SQL was written manually from the documented shopping requirements.
+The selected models are models/member-b/normalization/OnlineShopping_3NF.ldm and OnlineShopping_3NF.pdm. C removes Order.buyer_id and Complaint.order_id/complainant_id, replaces their FKs, removes the three redundant composite superkeys, replaces the order-history index, adds the address trigger and refreshes v_order_summary. All existing fixture records and retained INSERT values survive.
 
-The original `campus_trade` schema is retained only as historical reference. Do not mix `item` identifiers or Chinese condition values into the new `product` schema. Member C code uses a separate `online_shopping` database and can be reviewed on local branch `lizewen`.
+The only approved deviation from B's review DDL is binary comparison of the five address strings. B must synchronize that body in the selected PDM/review DDL. C preserves B's model/document/tool files. B's historical generation/optimization tools assume the old 67-column input; reproduce their old evidence from the recorded baseline rather than treating that run as a verification of the new shared script.
 
-## For D
+This delivery updates a fresh-install script; it does not run an ALTER migration on any existing/shared database. Existing installations require a backup, the two old-schema ownership consistency checks in B's checklist, a coordinated migration of dependent FKs/indexes/views and verification before writes resume. Recreating a disposable course demo must use a new instance/schema, never an unverified DROP against a shared target.
 
-Keep `require_once 'includes/auth_check.php';` at the beginning of every protected PHP page, before HTML output. The guard starts the session, loads the explicitly configured database, checks current user status/demo-password policy and refreshes the current role on every request. Password hashes are removed before exporting $currentUser. It exports `$currentUser` and `$conn`. `db_config.php` also exports `db_connect(): mysqli`; prepared statements use `get_result()` and require mysqlnd.
+## For D: database ownership and history
 
-Compatible session keys are `logged_in` (true), `user_id` (integer), `username` (string), `role` (`user` or `admin`) and `last_activity` (Unix seconds). For administrator-only routes, check the refreshed `$currentUser['role']` server-side and return 403 for ordinary users. The account role badge is not an authorization mechanism.
+Use Address to derive an order buyer:
 
-Add a logout form instead of a state-changing GET link:
-
-```php
-<form method="post" action="logout.php">
-  <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
-  <button type="submit">Sign out</button>
-</form>
+```sql
+SELECT o.order_id,a.user_id AS buyer_id,o.status,o.order_time
+FROM `order` o JOIN address a ON a.address_id=o.address_id
+WHERE a.user_id=?
+ORDER BY o.order_time DESC,o.order_id DESC;
 ```
 
-New state-changing forms must validate `csrf_valid($_POST['csrf_token'] ?? null)` before processing input and use `escape_html()` when rendering user data. Registration and authentication live in `auth_functions.php`, separate from D's `db_functions.php` to reduce merge conflicts.
+Before checkout, require the chosen address_id to belong to the authenticated currentUser.user_id, using a prepared SELECT with both identifiers. Create the order, lines and pending payment in a transaction, validate nonempty lines and manage stock atomically. An FK to any existing address is not request-level authorization. A changed address is a new row; even an unused address cannot be edited in place.
 
-| Historical code | New contract |
-| --- | --- |
-| `item`, `item_id` | `product`, `product_id` |
-| `buy_year`, `condition`, `location` | Removed; use `description`, `specification`, `stock`, `sku` |
-| `v_item_browse` | `v_product_browse` |
-| `order.item_id`, `order.amount`, `order.pay_method` | Multiple `order_item` rows; `v_order_summary.amount`; `payment.method` |
-| Direct physical product deletion | Allowed only without order history; show an FK-friendly error or unlist the product |
-| `sp_handle_complaint` | Legacy-only procedure; not part of the new schema |
-| Old sold-item trigger | Removed; inventory must be managed atomically at checkout |
+Before accepting a complaint, verify its order_item_id through this ownership path:
 
-The `home.php`, `admin.php` and `db_functions.php` historical implementations are preserved byte for byte. Their existing item schema, Chinese text, old complaint procedure and cart/order assumptions are not Member C's completed shopping functionality. Their entry routes currently redirect through the marked block near the end of `auth_check.php` so users do not reach incompatible SQL. After adapting all invoked product/order/complaint SQL and translating the reachable UI, remove only that marked legacy-path block; keep the authentication/status/role checks above it. Add server-side admin checks and CSRF to D's state-changing actions, verify both customer/admin routes against online_shopping.sql, and then update the successful login destination in index.php if desired. Re-run the shared authentication tests and adjust their legacy-route expectation only when the replacement pages are demonstrably integrated. Keep `account.php` as a reusable authentication/profile landing page. The integrated shopping application is not represented as complete by the Member C delivery.
+```sql
+SELECT oi.order_item_id
+FROM order_item oi JOIN `order` o USING(order_id)
+JOIN address a USING(address_id)
+WHERE oi.order_item_id=? AND a.user_id=?;
+```
+
+Insert only the selected complaint fields. Do not write the removed order_id/complainant_id fields. The view v_order_summary retains buyer_id as a derived read column, together with line_count and amount. Order-Payment remains 1:0..1; all seed orders have one simulated payment but the FK does not require one.
+
+## For D: unchanged authentication interface and route boundary
+
+Require includes/auth_check.php at the top of each protected page before output. It exports currentUser and conn, rechecks current role/status/demo policy and strips password hashes. db_connect(): mysqli remains available. Existing session keys logged_in, user_id, username, role and last_activity remain, with the security-origin markers maintained by the login flow.
+
+Administrator routes must check the refreshed role server-side. State-changing actions must validate csrf_valid(...), render user values with escape_html() and use prepared statements. A logout form POSTs csrf_token to logout.php; GET is a confirmation, not a mutation. Keep auth_functions.php separate from D's db_functions.php.
+
+home.php, admin.php, db_functions.php, style.css and campus_trade.sql remain historical and unchanged. They still use item fields, the former single-product order structure, Chinese UI and legacy complaint procedures. The marked executing-file interception block at the end of auth_check.php prevents those routes from running incompatible SQL. D should adapt every invoked query/UI/action to Product and the selected 3NF joins, verify customer/admin authorization and CSRF, then remove only that marked block. Keep the authentication checks. account.php remains a valid user landing page.
 
 ## For E
 
-Use the new schema and seed data directly. Validation queries in tests check fixture coverage; they do not replace your own nine-query deliverable, explanations, query page or screenshots.
+E's merged reports already derive buyers through Address. C does not rewrite them. The integration suite executes the unchanged sql/member_e/demo.sql and compares its complete headers/rows/order with docs/member-e/seed-results.tsv. C's thirteen fixture probes retain their original meanings/results after adapting ownership joins.
 
-| Query scenario | Seed support |
-| --- | --- |
-| Single table, filter and sort | Listed/unlisted products, varying prices and stock, including zero-stock product 8 |
-| Inner / outer / self join | Product-category-user, empty category 10 and users without orders, category parent-child links |
-| Aggregate and dates | Twelve orders across November and December 2026; quantities and statuses differ |
-| Subquery and correlated subquery | Users with different purchasing totals, products priced above/below category averages |
-| Set operations | Favorites, carts and purchased products overlap but differ |
-| Multi-table join | Buyer-order-order_item-product-category-payment path |
-| Division | `user1` (ID 2) purchased all three products in Accessories (category 2) through paid/completed orders 1 and 2; other users did not |
-
-For set operators, confirm the actual team server version: native INTERSECT/EXCEPT require [MySQL 8.0.31+](https://dev.mysql.com/doc/refman/8.0/en/set-operations.html), and the whole team contract now requires the same minimum version, MySQL 8.0.31+. Earlier servers are outside this delivery contract; upgrading is required to run the supplied native set-operation probes. Equivalent EXISTS/NOT EXISTS expressions may be discussed separately by E. Do not count pending/cancelled orders as completed purchases unless a query explicitly intends that meaning.
+The common server requirement is MySQL 8.0.31+ for native INTERSECT/EXCEPT. Use line quantities and historical unit prices, and define deliberately whether pending/cancelled orders belong in a query. E's own report/UI, screenshots and edge-case evidence remain E's work.
 
 ## For A
 
-Use [the English report section](report-section.md), [validation record](validation.md) and the screenshot manifest under screenshots/. The original six clear captures are retained as earlier UI evidence; the final audit adds fresh user-flow and recorded MySQL-client captures. The screenshot captions and exact scope are included there. The task-wall C-1 deadline is 2026-12-05 and C-2 is 2026-12-10; the local implementation and validation were prepared on 2026-12-03. Only the group leader submits the final combined assignment.
+Use the current [report section](report-section.md), [acceptance record](acceptance.md), [validation](validation.md) and [screenshot index](screenshots/README.md). The December 3 evidence belongs to the earlier 67-column schema. The new run must be used for the integrated selected schema. B's selected figures and C's SQL now use the same field/relationship contract, with the explicitly disclosed trigger-body correction for B to synchronize.
 
-
-## Group leader notice and merge conditions
-
-The latest GitHub check on 2026-12-03 found only main at 7cc2d9281a109aa82550fe5650e0cedee0148838, with no PRs or newer team commits. CONTRIBUTING.md requires a personal branch, a reviewed PR and changes limited to the assigned module. No remote write or message to the group has been sent by this audit.
-
-**Please update the root README before integration.** Its quickstart still imports sql/campus_trade.sql, selects campus_trade and describes MD5-era credentials/configuration. Replace that quickstart with sql/online_shopping.sql, the common MySQL 8.0.31+ floor, explicit application credentials, APP_ENV=demo for public course accounts, and the Member C setup link. A concrete PR-ready summary is in PR.md; the shared root README is intentionally left for the group leader under the collaboration rule.
-
-B, D and E must confirm the normalization decision in normalization.md. The present SQL preserves their field contract and honestly records two non-3NF relations. It is ready for a code-review PR after the recorded tests; it does not justify an unconditional whole-team 3NF/final-submission claim. B should preserve the primary-key ALTER/AUTO_INCREMENT staging if regenerating SQL from a modeling tool.
+The root README is coordinated with the current script/setup. The team still needs D's shopping transactions, combined demonstration/report and group-leader final submission. No C database/auth check substitutes for whole-application acceptance.

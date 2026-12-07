@@ -73,13 +73,16 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(actual['division'],'user1')
 
     def test_payment_is_optional_and_complaint_ownership_is_enforced(self):
-        count,_=query('START TRANSACTION; INSERT INTO `order`(buyer_id,address_id) VALUES(2,1); '
+        count,_=query('START TRANSACTION; INSERT INTO `order`(address_id) VALUES(1); '
                       'SELECT COUNT(*) FROM payment WHERE order_id=LAST_INSERT_ID(); ROLLBACK;')
         self.assertEqual(count,'0')
-        for values in [(1,3,2),(1,1,3)]:
-            _,error=query("START TRANSACTION; INSERT INTO complaint(order_id,order_item_id,complainant_id,category,reason) "
-                          f"VALUES{values+('other','Ownership probe')}; ROLLBACK;",success=False)
-            self.assertIn('foreign key constraint fails',error)
+        # Ownership is reconstructed; request authorization belongs to D.
+        ownership,_=query('SELECT oi.order_id,a.user_id FROM order_item oi '
+                          'JOIN `order` o USING(order_id) JOIN address a USING(address_id) WHERE order_item_id=1')
+        self.assertEqual(ownership,'1\t2')
+        _,error=query("START TRANSACTION; INSERT INTO complaint(order_item_id,category,reason) "
+                      "VALUES(99999,'other','Ownership probe'); ROLLBACK;",success=False)
+        self.assertIn('foreign key constraint fails',error)
 
     def test_orders_do_not_precede_product_availability(self):
         count,_=query('SELECT COUNT(*) FROM `order` o JOIN order_item oi USING(order_id) '
@@ -107,8 +110,8 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(mismatch, '0')
 
     def test_foreign_key_and_address_ownership(self):
-        _, error = query("START TRANSACTION; INSERT INTO `order`(buyer_id,address_id,status) "
-                         "VALUES(2,3,0); ROLLBACK;", success=False)
+        _, error = query("START TRANSACTION; INSERT INTO `order`(address_id,status) "
+                         "VALUES(99999,0); ROLLBACK;", success=False)
         self.assertIn('foreign key constraint fails', error)
         _, error = query("START TRANSACTION; INSERT INTO cart VALUES(99999,1,1,NOW()); ROLLBACK;",
                          success=False)
@@ -119,7 +122,14 @@ class DatabaseTests(unittest.TestCase):
                     'UPDATE product SET stock=-1 WHERE product_id=1',
                     'UPDATE order_item SET quantity=0 WHERE order_item_id=1',
                     'UPDATE cart SET quantity=0 WHERE user_id=2 AND product_id=1',
-                    'UPDATE user SET status=7 WHERE user_id=2']:
+                    'UPDATE user SET status=7 WHERE user_id=2',
+                    'UPDATE product SET status=7 WHERE product_id=1',
+                    'UPDATE `order` SET status=7 WHERE order_id=1',
+                    'UPDATE order_item SET unit_price=0 WHERE order_item_id=1',
+                    'UPDATE payment SET amount=0 WHERE order_id=1',
+                    "UPDATE payment SET transaction_ref=NULL WHERE order_id=1",
+                    'UPDATE complaint SET status=7 WHERE complaint_id=1',
+                    'UPDATE complaint SET handle_time=NULL WHERE complaint_id=1']:
             with self.subTest(sql=sql):
                 _, error = query('START TRANSACTION; ' + sql + '; ROLLBACK;', success=False)
                 self.assertIn('Check constraint', error)
@@ -133,13 +143,13 @@ class DatabaseTests(unittest.TestCase):
     def test_query_fixtures_include_division_self_join_and_outer_join(self):
         buyers, _ = query('''SELECT u.username FROM user u WHERE NOT EXISTS (
             SELECT 1 FROM product p WHERE p.category_id=2 AND NOT EXISTS (
-                SELECT 1 FROM `order` o JOIN order_item oi USING(order_id)
-                WHERE o.buyer_id=u.user_id AND oi.product_id=p.product_id AND o.status IN(1,2)
+                SELECT 1 FROM `order` o JOIN address a USING(address_id) JOIN order_item oi USING(order_id)
+                WHERE a.user_id=u.user_id AND oi.product_id=p.product_id AND o.status IN(1,2)
             )) ORDER BY u.user_id''')
         self.assertIn('user1', buyers.splitlines())
         count, _ = query('SELECT COUNT(*) FROM category c JOIN category p ON c.parent_id=p.category_id')
         self.assertGreater(int(count), 0)
-        count, _ = query('SELECT COUNT(*) FROM user u LEFT JOIN `order` o ON u.user_id=o.buyer_id '
+        count, _ = query('SELECT COUNT(*) FROM user u LEFT JOIN v_order_summary o ON u.user_id=o.buyer_id '
                          'WHERE o.order_id IS NULL')
         self.assertGreater(int(count), 0)
         states, _ = query('SELECT COUNT(DISTINCT status) FROM `order`')

@@ -6,17 +6,17 @@ Use **MySQL 8.0.31 or later** throughout the team, PHP 8.1+ with mysqli/mysqlnd,
 
 ## Database installation
 
-From the repository root, use a schema-administration connection on a new development instance:
+From the repository root, use a schema-administration connection with DDL/TRIGGER privileges on a new development instance:
 
 ```powershell
 mysql -u YOUR_SCHEMA_ADMIN -p --default-character-set=utf8mb4 --execute="source sql/online_shopping.sql"
 ```
 
-The script creates `online_shopping` and eleven tables. CREATE TABLE defines the columns first. ALTER TABLE then adds all eleven primary keys, enables the nine AUTO_INCREMENT identifiers after their supporting keys exist, and adds unique keys, foreign keys and checks. Seven explicit non-key indexes and two read views follow. The final field/key contract is preserved. Existing installations do not need a destructive reset merely to change the presentation of DDL statements.
+The script creates `online_shopping` and eleven tables. CREATE TABLE defines the columns first. ALTER TABLE then adds all eleven primary keys, enables the nine AUTO_INCREMENT identifiers after their supporting keys exist, and adds unique keys, foreign keys and checks. Seven explicit workload indexes, two read views and trg_address_immutable follow. The script implements B's selected 3NF design: 64 columns, 14 FKs, seven additional UNIQUE constraints and twelve CHECKs. Order and Complaint ownership is derived through Address/Order Item. All 137 fixtures remain. This is a fresh-install script, not an ALTER migration for an existing database; back up and coordinate any retained-data migration before enabling writes.
 
 The script is for a new, empty database and stops at an existing table. Do not use `--force` or replay it over existing data. DDL implicitly commits in MySQL, so an interrupted import may leave partial tables; inspect that state rather than assuming the whole script rolls back. `campus_trade.sql` is historical reference and is not a prerequisite.
 
-The included records and public accounts are **course demonstration data only**. Do not import them into a deployed service. Table row counts are recorded in validation.md. The order and complaint relations retain documented redundancy; see normalization.md before making any 3NF claim.
+The included records and public accounts are **course demonstration data only**. Do not import them into a deployed service. Table row counts are recorded in validation.md. The selected model and ownership/authorization boundary are documented in normalization.md. Address edits insert a new row, even when the old address is unused; byte-identical no-op updates are allowed. The approved binary-comparison correction and B synchronization item are recorded in trigger-correction.md.
 
 ## Configure the web database connection
 

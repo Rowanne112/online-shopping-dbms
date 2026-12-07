@@ -1,0 +1,33 @@
+--------------
+SELECT VERSION() AS mysql_version,DATABASE() AS isolated_database
+--------------
+
++---------------+----------------------------+
+| mysql_version | isolated_database          |
++---------------+----------------------------+
+| 8.0.46        | member_c_test_4c2b0bda6ba5 |
++---------------+----------------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT 'user' AS table_name,COUNT(*) AS row_count FROM `user` UNION ALL SELECT 'category' AS table_name,COUNT(*) AS row_count FROM `category` UNION ALL SELECT 'product' AS table_name,COUNT(*) AS row_count FROM `product` UNION ALL SELECT 'address' AS table_name,COUNT(*) AS row_count FROM `address` UNION ALL SELECT 'order' AS table_name,COUNT(*) AS row_count FROM `order` UNION ALL SELECT 'order_item' AS table_name,COUNT(*) AS row_count FROM `order_item` UNION ALL SELECT 'payment' AS table_name,COUNT(*) AS row_count FROM `payment` UNION ALL SELECT 'favorite' AS table_name,COUNT(*) AS row_count FROM `favorite` UNION ALL SELECT 'cart' AS table_name,COUNT(*) AS row_count FROM `cart` UNION ALL SELECT 'complaint' AS table_name,COUNT(*) AS row_count FROM `complaint` UNION ALL SELECT 'notice' AS table_name,COUNT(*) AS row_count FROM `notice`
+--------------
+
++------------+-----------+
+| table_name | row_count |
++------------+-----------+
+| user       |        12 |
+| category   |        10 |
+| product    |        12 |
+| address    |        11 |
+| order      |        12 |
+| order_item |        24 |
+| payment    |        12 |
+| favorite   |        12 |
+| cart       |        12 |
+| complaint  |        10 |
+| notice     |        10 |
++------------+-----------+
+11 rows in set (0.00 sec)
+
+Bye

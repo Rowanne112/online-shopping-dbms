@@ -43,6 +43,14 @@ test_unique_payment_and_order_lines (database_test.DatabaseTests.test_unique_pay
 test_password_counts_characters_as_well_as_bytes (input_rules_test.InputRulesTests.test_password_counts_characters_as_well_as_bytes) ... ok
 test_phone_accepts_only_documented_digit_format (input_rules_test.InputRulesTests.test_phone_accepts_only_documented_digit_format) ... ok
 test_utf8_password_boundaries_and_spaces (input_rules_test.InputRulesTests.test_utf8_password_boundaries_and_spaces) ... ok
+test_address_string_changes_cannot_use_collation_equivalence (normalization_test.NormalizationTests.test_address_string_changes_cannot_use_collation_equivalence) ... ok
+test_address_updates_are_rejected_and_no_op_is_allowed (normalization_test.NormalizationTests.test_address_updates_are_rejected_and_no_op_is_allowed) ... ok
+test_all_seed_rows_and_ownership_paths_are_preserved (normalization_test.NormalizationTests.test_all_seed_rows_and_ownership_paths_are_preserved) ... ok
+test_live_definitions_match_member_b_review_database (normalization_test.NormalizationTests.test_live_definitions_match_member_b_review_database) ... ok
+test_member_e_unchanged_nine_reports_match_published_results (normalization_test.NormalizationTests.test_member_e_unchanged_nine_reports_match_published_results) ... ok
+test_replacement_address_retains_buyer_and_old_history (normalization_test.NormalizationTests.test_replacement_address_retains_buyer_and_old_history) ... ok
+test_selected_foreign_keys_and_required_payment_values (normalization_test.NormalizationTests.test_selected_foreign_keys_and_required_payment_values) ... ok
+test_selected_inventory_and_removed_columns (normalization_test.NormalizationTests.test_selected_inventory_and_removed_columns) ... ok
 test_blocked_request_preserves_committed_state (rate_limit_test.RateLimitTests.test_blocked_request_preserves_committed_state) ... ok
 test_existing_empty_state_fails_closed (rate_limit_test.RateLimitTests.test_existing_empty_state_fails_closed) ... ok
 test_parallel_reservations_cannot_bypass_per_user_limit (rate_limit_test.RateLimitTests.test_parallel_reservations_cannot_bypass_per_user_limit) ... ok
@@ -54,6 +62,6 @@ test_session_directory_override_is_rejected (safety_test.SafetyTests.test_sessio
 test_unsafe_manifest_fields_are_rejected_before_connection (safety_test.SafetyTests.test_unsafe_manifest_fields_are_rejected_before_connection) ... ok
 
 ----------------------------------------------------------------------
-Ran 54 tests in 63.223s
+Ran 62 tests in 138.194s
 
 OK

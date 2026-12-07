@@ -24,12 +24,11 @@ DESCRIBE `order`
 | Field      | Type     | Null | Key | Default           | Extra             |
 +------------+----------+------+-----+-------------------+-------------------+
 | order_id   | int      | NO   | PRI | NULL              | auto_increment    |
-| buyer_id   | int      | NO   | MUL | NULL              |                   |
 | address_id | int      | NO   | MUL | NULL              |                   |
 | status     | tinyint  | NO   | MUL | 0                 |                   |
 | order_time | datetime | NO   |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
 +------------+----------+------+-----+-------------------+-------------------+
-5 rows in set (0.00 sec)
+4 rows in set (0.00 sec)
 
 --------------
 DESCRIBE order_item

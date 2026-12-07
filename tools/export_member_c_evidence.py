@@ -36,7 +36,23 @@ def main():
     transcript('mysql-structure-ownership.txt','DESCRIBE address; DESCRIBE complaint; SHOW CREATE TABLE complaint;')
     transcript('mysql-all-metadata.txt',
         '\n'.join(f'SHOW CREATE TABLE `{name}`; SHOW INDEX FROM `{name}`;' for name in tables)+
-        '\nSHOW CREATE VIEW v_product_browse; SHOW CREATE VIEW v_order_summary;')
+        '\nSHOW CREATE VIEW v_product_browse; SHOW CREATE VIEW v_order_summary;'
+        '\nSHOW CREATE TRIGGER trg_address_immutable;')
+    transcript('mysql-selected-inventory.txt',
+        "SELECT VERSION() AS mysql_version,DATABASE() AS isolated_database;"
+        "SELECT 'tables' AS object_type,COUNT(*) AS object_count FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE' "
+        "UNION ALL SELECT 'columns',COUNT(*) FROM information_schema.columns c JOIN information_schema.tables t USING(table_schema,table_name) WHERE c.table_schema=DATABASE() AND t.table_type='BASE TABLE' "
+        "UNION ALL SELECT constraint_type,COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() GROUP BY constraint_type "
+        "UNION ALL SELECT 'explicit indexes',COUNT(DISTINCT table_name,index_name) FROM information_schema.statistics WHERE table_schema=DATABASE() AND LEFT(index_name,4)='idx_' "
+        "UNION ALL SELECT 'views',COUNT(*) FROM information_schema.views WHERE table_schema=DATABASE() "
+        "UNION ALL SELECT 'triggers',COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE();")
+    transcript('mysql-address-trigger.txt',
+        "SELECT trigger_name,event_manipulation,event_object_table,action_timing,action_statement "
+        "FROM information_schema.triggers WHERE trigger_schema=DATABASE()\\G\n"
+        "SELECT o.order_id,a.user_id AS buyer_id FROM `order` o JOIN address a USING(address_id) ORDER BY o.order_id;"
+        "SELECT c.complaint_id,oi.order_id,a.user_id AS complainant_id FROM complaint c "
+        "JOIN order_item oi USING(order_item_id) JOIN `order` o ON o.order_id=oi.order_id "
+        "JOIN address a USING(address_id) ORDER BY c.complaint_id;")
     transcript('mysql-primary-key-proof.txt',
         "SELECT table_name,constraint_name FROM information_schema.table_constraints "
         "WHERE constraint_schema=DATABASE() AND constraint_type='PRIMARY KEY' ORDER BY table_name;"

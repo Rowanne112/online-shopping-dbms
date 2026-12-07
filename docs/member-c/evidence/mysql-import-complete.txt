@@ -1,9 +1,9 @@
 --------------
-CREATE DATABASE IF NOT EXISTS member_c_test_4c2b0bda6ba5
+CREATE DATABASE IF NOT EXISTS member_c_test_7dd9c0057834
     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 --------------
 
-Query OK, 1 row affected (0.01 sec)
+Query OK, 1 row affected (0.02 sec)
 
 --------------
 SET NAMES utf8mb4
@@ -24,7 +24,7 @@ CREATE TABLE `user` (
 ) ENGINE=InnoDB COMMENT='Registered customers and administrators'
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.06 sec)
 
 --------------
 CREATE TABLE category (
@@ -34,7 +34,7 @@ CREATE TABLE category (
 ) ENGINE=InnoDB COMMENT='Product categories with optional parent category'
 --------------
 
-Query OK, 0 rows affected (0.06 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE product (
@@ -52,7 +52,7 @@ CREATE TABLE product (
 ) ENGINE=InnoDB COMMENT='Products; current stock is available inventory'
 --------------
 
-Query OK, 0 rows affected (0.04 sec)
+Query OK, 0 rows affected (0.06 sec)
 
 --------------
 CREATE TABLE address (
@@ -66,19 +66,18 @@ CREATE TABLE address (
 ) ENGINE=InnoDB COMMENT='Customer shipping addresses; used addresses must be retained'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE `order` (
     order_id INT NOT NULL,
-    buyer_id INT NOT NULL,
     address_id INT NOT NULL,
     status TINYINT NOT NULL DEFAULT 0 COMMENT '0 pending, 1 paid, 2 completed, 3 cancelled',
     order_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Order headers; totals are derived from order_item'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE order_item (
@@ -90,7 +89,7 @@ CREATE TABLE order_item (
 ) ENGINE=InnoDB COMMENT='Association between orders and products; supports multiple products'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE payment (
@@ -104,7 +103,7 @@ CREATE TABLE payment (
 ) ENGINE=InnoDB COMMENT='Order to Payment is 1:0..1; simulated payments only'
 --------------
 
-Query OK, 0 rows affected (0.04 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE favorite (
@@ -114,7 +113,7 @@ CREATE TABLE favorite (
 ) ENGINE=InnoDB COMMENT='Customer product favorites'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE cart (
@@ -125,14 +124,12 @@ CREATE TABLE cart (
 ) ENGINE=InnoDB COMMENT='Customer shopping cart lines'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.07 sec)
 
 --------------
 CREATE TABLE complaint (
     complaint_id INT NOT NULL,
-    order_id INT NOT NULL,
     order_item_id INT NOT NULL,
-    complainant_id INT NOT NULL,
     category ENUM('not_as_described','not_delivered','damaged','other') NOT NULL,
     reason VARCHAR(255) NOT NULL,
     handle_advice VARCHAR(255) NULL,
@@ -141,7 +138,7 @@ CREATE TABLE complaint (
 ) ENGINE=InnoDB COMMENT='Buyer complaint about a specific order line'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE notice (
@@ -153,146 +150,146 @@ CREATE TABLE notice (
 ) ENGINE=InnoDB COMMENT='Platform announcements'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 ALTER TABLE `user` ADD PRIMARY KEY (user_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.10 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE category ADD PRIMARY KEY (category_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.09 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE product ADD PRIMARY KEY (product_id)
 --------------
 
-Query OK, 0 rows affected (0.06 sec)
+Query OK, 0 rows affected (0.13 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE address ADD PRIMARY KEY (address_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.10 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE `order` ADD PRIMARY KEY (order_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.09 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE order_item ADD PRIMARY KEY (order_item_id)
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.09 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE payment ADD PRIMARY KEY (payment_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.09 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE favorite ADD PRIMARY KEY (user_id,product_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.09 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE cart ADD PRIMARY KEY (user_id,product_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.09 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE complaint ADD PRIMARY KEY (complaint_id)
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.10 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE notice ADD PRIMARY KEY (notice_id)
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.09 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE `user` MODIFY user_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.12 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE category MODIFY category_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.12 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE product MODIFY product_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.12 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE address MODIFY address_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.12 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE `order` MODIFY order_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.11 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE order_item MODIFY order_item_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.11 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE payment MODIFY payment_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.13 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE complaint MODIFY complaint_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.12 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE notice MODIFY notice_id INT NOT NULL AUTO_INCREMENT
 --------------
 
-Query OK, 0 rows affected (0.07 sec)
+Query OK, 0 rows affected (0.13 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -302,7 +299,7 @@ ALTER TABLE `user`
     ADD CONSTRAINT ck_user_status CHECK (status IN (0,1))
 --------------
 
-Query OK, 0 rows affected (0.08 sec)
+Query OK, 0 rows affected (0.17 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -311,7 +308,7 @@ ALTER TABLE category
     ADD CONSTRAINT fk_category_parent FOREIGN KEY (parent_id) REFERENCES category(category_id)
 --------------
 
-Query OK, 0 rows affected (0.09 sec)
+Query OK, 0 rows affected (0.15 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -324,41 +321,36 @@ ALTER TABLE product
     ADD CONSTRAINT ck_product_status CHECK (status IN (0,1))
 --------------
 
-Query OK, 0 rows affected (0.10 sec)
+Query OK, 0 rows affected (0.19 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE address
-    ADD CONSTRAINT uq_address_owner UNIQUE (address_id,user_id),
     ADD CONSTRAINT fk_address_user FOREIGN KEY (user_id) REFERENCES `user`(user_id)
 --------------
 
-Query OK, 0 rows affected (0.09 sec)
+Query OK, 0 rows affected (0.17 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE `order`
-    ADD CONSTRAINT uq_order_buyer UNIQUE (order_id,buyer_id),
-    ADD CONSTRAINT fk_order_buyer FOREIGN KEY (buyer_id) REFERENCES `user`(user_id),
-    ADD CONSTRAINT fk_order_address_owner FOREIGN KEY (address_id,buyer_id)
-        REFERENCES address(address_id,user_id),
+    ADD CONSTRAINT fk_order_address FOREIGN KEY (address_id) REFERENCES address(address_id),
     ADD CONSTRAINT ck_order_status CHECK (status IN (0,1,2,3))
 --------------
 
-Query OK, 0 rows affected (0.09 sec)
+Query OK, 0 rows affected (0.17 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE order_item
     ADD CONSTRAINT uq_order_product UNIQUE (order_id,product_id),
-    ADD CONSTRAINT uq_order_item_parent UNIQUE (order_item_id,order_id),
     ADD CONSTRAINT fk_order_item_order FOREIGN KEY (order_id) REFERENCES `order`(order_id),
     ADD CONSTRAINT fk_order_item_product FOREIGN KEY (product_id) REFERENCES product(product_id),
     ADD CONSTRAINT ck_order_item_quantity CHECK (quantity BETWEEN 1 AND 9999),
     ADD CONSTRAINT ck_order_item_price CHECK (unit_price > 0)
 --------------
 
-Query OK, 0 rows affected (0.10 sec)
+Query OK, 0 rows affected (0.17 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -372,7 +364,7 @@ ALTER TABLE payment
         OR (status<>'success' AND paid_time IS NULL))
 --------------
 
-Query OK, 0 rows affected (0.08 sec)
+Query OK, 0 rows affected (0.18 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -381,7 +373,7 @@ ALTER TABLE favorite
     ADD CONSTRAINT fk_favorite_product FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE
 --------------
 
-Query OK, 0 rows affected (0.08 sec)
+Query OK, 0 rows affected (0.16 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -391,22 +383,20 @@ ALTER TABLE cart
     ADD CONSTRAINT ck_cart_quantity CHECK (quantity BETWEEN 1 AND 9999)
 --------------
 
-Query OK, 0 rows affected (0.08 sec)
+Query OK, 0 rows affected (0.14 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 ALTER TABLE complaint
-    ADD CONSTRAINT fk_complaint_line FOREIGN KEY (order_item_id,order_id)
-        REFERENCES order_item(order_item_id,order_id),
-    ADD CONSTRAINT fk_complaint_buyer FOREIGN KEY (order_id,complainant_id)
-        REFERENCES `order`(order_id,buyer_id),
+    ADD CONSTRAINT fk_complaint_order_item FOREIGN KEY (order_item_id)
+        REFERENCES order_item(order_item_id),
     ADD CONSTRAINT ck_complaint_status CHECK (status IN (0,1)),
     ADD CONSTRAINT ck_complaint_handling CHECK (
         (status=0 AND handle_time IS NULL) OR
         (status=1 AND handle_time IS NOT NULL AND handle_advice IS NOT NULL))
 --------------
 
-Query OK, 0 rows affected (0.09 sec)
+Query OK, 0 rows affected (0.19 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -414,56 +404,56 @@ ALTER TABLE notice
     ADD CONSTRAINT fk_notice_publisher FOREIGN KEY (publisher_id) REFERENCES `user`(user_id)
 --------------
 
-Query OK, 0 rows affected (0.08 sec)
+Query OK, 0 rows affected (0.17 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE INDEX idx_product_category_status_price ON product(category_id,status,price)
 --------------
 
-Query OK, 0 rows affected (0.04 sec)
+Query OK, 0 rows affected (0.08 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE INDEX idx_product_status_time ON product(status,post_time)
 --------------
 
-Query OK, 0 rows affected (0.02 sec)
+Query OK, 0 rows affected (0.05 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE INDEX idx_product_title ON product(title)
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.06 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
-CREATE INDEX idx_order_buyer_time ON `order`(buyer_id,order_time)
+CREATE INDEX idx_order_address_time ON `order`(address_id,order_time)
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE INDEX idx_order_status_time ON `order`(status,order_time)
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.04 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE INDEX idx_payment_status_time ON payment(status,paid_time)
 --------------
 
-Query OK, 0 rows affected (0.02 sec)
+Query OK, 0 rows affected (0.04 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE INDEX idx_notice_time ON notice(publish_time)
 --------------
 
-Query OK, 0 rows affected (0.02 sec)
+Query OK, 0 rows affected (0.04 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -475,18 +465,38 @@ FROM product p JOIN category c ON p.category_id=c.category_id
 JOIN `user` u ON p.seller_id=u.user_id
 --------------
 
-Query OK, 0 rows affected (0.01 sec)
+Query OK, 0 rows affected (0.02 sec)
 
 --------------
 CREATE VIEW v_order_summary AS
-SELECT o.order_id,o.buyer_id,o.address_id,o.status,o.order_time,
+SELECT o.order_id,a.user_id AS buyer_id,o.address_id,o.status,o.order_time,
        COUNT(oi.order_item_id) AS line_count,
        COALESCE(SUM(oi.quantity*oi.unit_price),0.00) AS amount
-FROM `order` o LEFT JOIN order_item oi ON o.order_id=oi.order_id
-GROUP BY o.order_id,o.buyer_id,o.address_id,o.status,o.order_time
+FROM `order` o JOIN address a ON a.address_id=o.address_id
+LEFT JOIN order_item oi ON oi.order_id=o.order_id
+GROUP BY o.order_id,a.user_id,o.address_id,o.status,o.order_time
 --------------
 
-Query OK, 0 rows affected (0.01 sec)
+Query OK, 0 rows affected (0.02 sec)
+
+--------------
+CREATE TRIGGER `trg_address_immutable` BEFORE UPDATE ON `address`
+FOR EACH ROW
+BEGIN
+    IF NOT ((NEW.`address_id` <=> OLD.`address_id`)
+        AND (NEW.`user_id` <=> OLD.`user_id`)
+        AND (CAST(NEW.`recipient` AS BINARY) <=> CAST(OLD.`recipient` AS BINARY))
+        AND (CAST(NEW.`phone` AS BINARY) <=> CAST(OLD.`phone` AS BINARY))
+        AND (CAST(NEW.`region` AS BINARY) <=> CAST(OLD.`region` AS BINARY))
+        AND (CAST(NEW.`street` AS BINARY) <=> CAST(OLD.`street` AS BINARY))
+        AND (CAST(NEW.`postal_code` AS BINARY) <=> CAST(OLD.`postal_code` AS BINARY))) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Address rows are immutable; insert a new address.';
+    END IF;
+END
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
 
 --------------
 START TRANSACTION
@@ -561,13 +571,13 @@ Query OK, 11 rows affected (0.00 sec)
 Records: 11  Duplicates: 0  Warnings: 0
 
 --------------
-INSERT INTO `order`(order_id,buyer_id,address_id,status,order_time) VALUES
-(1,2,1,2,'2026-11-01 10:00:00'),(2,2,2,1,'2026-11-03 10:00:00'),
-(3,3,3,2,'2026-11-05 10:00:00'),(4,4,4,1,'2026-11-07 10:00:00'),
-(5,5,5,0,'2026-11-09 10:00:00'),(6,6,6,3,'2026-11-11 10:00:00'),
-(7,7,7,2,'2026-11-13 10:00:00'),(8,8,8,1,'2026-11-15 10:00:00'),
-(9,9,9,2,'2026-11-17 10:00:00'),(10,10,10,0,'2026-11-19 10:00:00'),
-(11,3,3,2,'2026-11-21 10:00:00'),(12,4,4,2,'2026-12-01 10:00:00')
+INSERT INTO `order`(order_id,address_id,status,order_time) VALUES
+(1,1,2,'2026-11-01 10:00:00'),(2,2,1,'2026-11-03 10:00:00'),
+(3,3,2,'2026-11-05 10:00:00'),(4,4,1,'2026-11-07 10:00:00'),
+(5,5,0,'2026-11-09 10:00:00'),(6,6,3,'2026-11-11 10:00:00'),
+(7,7,2,'2026-11-13 10:00:00'),(8,8,1,'2026-11-15 10:00:00'),
+(9,9,2,'2026-11-17 10:00:00'),(10,10,0,'2026-11-19 10:00:00'),
+(11,3,2,'2026-11-21 10:00:00'),(12,4,2,'2026-12-01 10:00:00')
 --------------
 
 Query OK, 12 rows affected (0.00 sec)
@@ -602,7 +612,7 @@ SELECT order_id,amount,
 FROM v_order_summary ORDER BY order_id
 --------------
 
-Query OK, 12 rows affected (0.00 sec)
+Query OK, 12 rows affected (0.01 sec)
 Records: 12  Duplicates: 0  Warnings: 0
 
 --------------
@@ -623,17 +633,17 @@ Query OK, 12 rows affected (0.00 sec)
 Records: 12  Duplicates: 0  Warnings: 0
 
 --------------
-INSERT INTO complaint(order_id,order_item_id,complainant_id,category,reason,handle_advice,handle_time,status) VALUES
-(1,1,2,'damaged','The package was dented.','Replacement arranged.','2026-11-04 12:00:00',1),
-(1,2,2,'not_as_described','Cable color differs from the description.',NULL,NULL,0),
-(3,5,3,'other','Please provide an invoice.','Invoice sent.','2026-11-08 12:00:00',1),
-(3,6,3,'damaged','Lamp cover arrived cracked.',NULL,NULL,0),
-(7,13,7,'not_as_described','Brightness differs from the description.',NULL,NULL,0),
-(7,14,7,'damaged','Storage box has a torn corner.',NULL,NULL,0),
-(9,17,9,'other','A page is missing.','Replacement arranged.','2026-11-20 12:00:00',1),
-(9,18,9,'not_as_described','The shirt size differs.',NULL,NULL,0),
-(11,21,3,'other','Please explain the warranty.',NULL,NULL,0),
-(12,23,4,'damaged','Mug lid was damaged.',NULL,NULL,0)
+INSERT INTO complaint(order_item_id,category,reason,handle_advice,handle_time,status) VALUES
+(1,'damaged','The package was dented.','Replacement arranged.','2026-11-04 12:00:00',1),
+(2,'not_as_described','Cable color differs from the description.',NULL,NULL,0),
+(5,'other','Please provide an invoice.','Invoice sent.','2026-11-08 12:00:00',1),
+(6,'damaged','Lamp cover arrived cracked.',NULL,NULL,0),
+(13,'not_as_described','Brightness differs from the description.',NULL,NULL,0),
+(14,'damaged','Storage box has a torn corner.',NULL,NULL,0),
+(17,'other','A page is missing.','Replacement arranged.','2026-11-20 12:00:00',1),
+(18,'not_as_described','The shirt size differs.',NULL,NULL,0),
+(21,'other','Please explain the warranty.',NULL,NULL,0),
+(23,'damaged','Mug lid was damaged.',NULL,NULL,0)
 --------------
 
 Query OK, 10 rows affected (0.00 sec)

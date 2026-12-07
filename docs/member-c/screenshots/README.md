@@ -1,18 +1,20 @@
-# Screenshot evidence index
+# Screenshot evidence and version index
 
-The original screenshots 01-06 are preserved unchanged as earlier reference. Final audit captures 07-16 are real browser screenshots saved without compositing or image editing. UI captures use the final owned test service; database captures display recorded actual MySQL CLI output. They are not native Workbench/terminal screenshots.
+Screenshots 01-16 remain byte-for-byte unchanged from the December 3 delivery. They describe the earlier UI/schema run and are historical reference, not evidence of the selected 64-column schema. Its old raw metadata/acceptance is retained under ../history/2026-12-03/.
 
-| File | Evidence |
+## Current selected-schema run: 2026-12-07
+
+| File | Actual evidence |
 | --- | --- |
-| 07-final-sign-in.jpg | Final English desktop sign-in form |
-| 08-registration-success.jpg | Successful registration of a new customer |
-| 09-new-account-login.jpg | That new customer's authenticated profile |
-| 10-logout-access-intercept.jpg | account.php requested after logout; browser landed on sign-in |
-| 11-final-mobile-sign-in.jpg | Final mobile sign-in layout |
-| 12-final-mobile-register.jpg | Final mobile registration and validation hints |
-| 13-mysql-counts.jpg | Actual MySQL version, isolated schema and all eleven seed counts |
-| 14-mysql-structure.jpg | Actual DESCRIBE output for User, Order, Order Item and Payment |
-| 15-mysql-import.jpg | Labelled first 70 lines of actual successful MySQL import; full transcript in ../evidence/mysql-import-complete.txt |
-| 16-mysql-primary-keys.jpg | Actual eleven primary keys and nine generated identifiers |
+| 17-3nf-mysql-inventory.jpg | Actual MySQL version/schema and 11 tables, 64 columns, 14 FKs, 11 PKs, 7 UNIQUEs, 12 CHECKs, 7 workload indexes, 2 views, 1 trigger |
+| 18-3nf-mysql-ownership.jpg | Actual User/Order/Order Item/Payment descriptions; Order has four columns and no stored buyer_id |
+| 19-3nf-address-trigger.jpg | Actual installed byte-exact trigger and all derived order/complaint ownership pairs |
+| 20-3nf-registration-success.jpg | Successful registration of c3nf_browser_20261207 |
+| 21-3nf-new-account-login.jpg | That customer's real authenticated desktop profile |
+| 22-3nf-logout-intercept.jpg | account.php requested after logout; sign-in is shown |
+| 23-3nf-mobile-register.jpg | Current mobile registration layout |
+| 24-3nf-existing-e-report.jpg | E's unchanged Receipt lines page on the selected schema, showing four correct rows |
 
-The browser created audit_new_customer only after the recorded seed-count query; it is not part of the 137 seed rows. The mobile content and viewport both measured 375 CSS pixels with no horizontal overflow, and the viewport override was reset. The observed Unicode-short-password rejection, registration success, login and logout redirect are described in ../validation.md. Complete table/index/view metadata and fixture results are attached under ../evidence/.
+All current captures are actual browser screenshots, without compositing or image editing. MySQL images display genuine recorded CLI transcripts in a browser; they are not native Workbench/terminal screenshots. Complete import/metadata/output is under ../evidence/.
+
+The runtime browser account was created after the seed-count export and is not part of the 137 fixture rows. Desktop measured 1265 CSS pixels and mobile 375, with content width matching each viewport. The temporary override was reset and test tabs were closed.
