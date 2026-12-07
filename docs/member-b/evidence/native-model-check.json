@@ -1,0 +1,365 @@
+{
+  "powerdesigner_version": "16.7.1.6488",
+  "models": [
+    {
+      "file": "OnlineShopping.pdm",
+      "native_open": true,
+      "diagrams": 3,
+      "tables": 11,
+      "references": 16,
+      "views": 2,
+      "triggers": 0.0,
+      "sha256_lf": "1483b0bda16303c57128e8669d3043668a1348283421293c35ea0a049d45d98a"
+    },
+    {
+      "file": "OnlineShopping.ldm",
+      "native_open": true,
+      "diagrams": 4,
+      "entities": 11,
+      "relationships": 17,
+      "cardinalities": [
+        {
+          "code": "fk_category_parent",
+          "object1": "category",
+          "object2": "category",
+          "parent": "category",
+          "child": "category",
+          "forward": "0,n",
+          "backward": "0,1",
+          "generated": true
+        },
+        {
+          "code": "fk_product_seller",
+          "object1": "product",
+          "object2": "user",
+          "parent": "user",
+          "child": "product",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_product_category",
+          "object1": "product",
+          "object2": "category",
+          "parent": "category",
+          "child": "product",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_address_user",
+          "object1": "address",
+          "object2": "user",
+          "parent": "user",
+          "child": "address",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_order_buyer",
+          "object1": "order",
+          "object2": "user",
+          "parent": "user",
+          "child": "order",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_order_address_owner",
+          "object1": "order",
+          "object2": "address",
+          "parent": "address",
+          "child": "order",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_order_item_order",
+          "object1": "order_item",
+          "object2": "order",
+          "parent": "order",
+          "child": "order_item",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_order_item_product",
+          "object1": "order_item",
+          "object2": "product",
+          "parent": "product",
+          "child": "order_item",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_payment_order",
+          "object1": "payment",
+          "object2": "order",
+          "parent": "order",
+          "child": "payment",
+          "forward": "1,1",
+          "backward": "0,1",
+          "generated": true
+        },
+        {
+          "code": "fk_favorite_user",
+          "object1": "favorite",
+          "object2": "user",
+          "parent": "user",
+          "child": "favorite",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_favorite_product",
+          "object1": "favorite",
+          "object2": "product",
+          "parent": "product",
+          "child": "favorite",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_cart_user",
+          "object1": "cart",
+          "object2": "user",
+          "parent": "user",
+          "child": "cart",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_cart_product",
+          "object1": "cart",
+          "object2": "product",
+          "parent": "product",
+          "child": "cart",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_complaint_line",
+          "object1": "complaint",
+          "object2": "order_item",
+          "parent": "order_item",
+          "child": "complaint",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_complaint_buyer",
+          "object1": "complaint",
+          "object2": "order",
+          "parent": "order",
+          "child": "complaint",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_notice_publisher",
+          "object1": "notice",
+          "object2": "user",
+          "parent": "user",
+          "child": "notice",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "order_product_summary",
+          "object1": "product",
+          "object2": "order",
+          "parent": null,
+          "child": null,
+          "forward": "0,n",
+          "backward": "0,n",
+          "generated": false
+        }
+      ],
+      "sha256_lf": "e2a8226d42925e9b0e7b1554a323f3fbf0276a0fa89b31279d17e52bcec110e2"
+    },
+    {
+      "file": "normalization/OnlineShopping_3NF.pdm",
+      "native_open": true,
+      "diagrams": 3,
+      "tables": 11,
+      "references": 14,
+      "views": 2,
+      "triggers": 1.0,
+      "sha256_lf": "aa5638f3331e92011ca09ecb4088b3f0b13b791d5b12c9051476db3c5d693565"
+    },
+    {
+      "file": "normalization/OnlineShopping_3NF.ldm",
+      "native_open": true,
+      "diagrams": 4,
+      "entities": 11,
+      "relationships": 15,
+      "cardinalities": [
+        {
+          "code": "fk_category_parent",
+          "object1": "category",
+          "object2": "category",
+          "parent": "category",
+          "child": "category",
+          "forward": "0,n",
+          "backward": "0,1",
+          "generated": true
+        },
+        {
+          "code": "fk_product_seller",
+          "object1": "product",
+          "object2": "user",
+          "parent": "user",
+          "child": "product",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_product_category",
+          "object1": "product",
+          "object2": "category",
+          "parent": "category",
+          "child": "product",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_address_user",
+          "object1": "address",
+          "object2": "user",
+          "parent": "user",
+          "child": "address",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_order_address",
+          "object1": "order",
+          "object2": "address",
+          "parent": "address",
+          "child": "order",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_order_item_order",
+          "object1": "order_item",
+          "object2": "order",
+          "parent": "order",
+          "child": "order_item",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_order_item_product",
+          "object1": "order_item",
+          "object2": "product",
+          "parent": "product",
+          "child": "order_item",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_payment_order",
+          "object1": "payment",
+          "object2": "order",
+          "parent": "order",
+          "child": "payment",
+          "forward": "1,1",
+          "backward": "0,1",
+          "generated": true
+        },
+        {
+          "code": "fk_favorite_user",
+          "object1": "favorite",
+          "object2": "user",
+          "parent": "user",
+          "child": "favorite",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_favorite_product",
+          "object1": "favorite",
+          "object2": "product",
+          "parent": "product",
+          "child": "favorite",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_cart_user",
+          "object1": "cart",
+          "object2": "user",
+          "parent": "user",
+          "child": "cart",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_cart_product",
+          "object1": "cart",
+          "object2": "product",
+          "parent": "product",
+          "child": "cart",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_complaint_order_item",
+          "object1": "complaint",
+          "object2": "order_item",
+          "parent": "order_item",
+          "child": "complaint",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "fk_notice_publisher",
+          "object1": "notice",
+          "object2": "user",
+          "parent": "user",
+          "child": "notice",
+          "forward": "1,1",
+          "backward": "0,n",
+          "generated": true
+        },
+        {
+          "code": "order_product_summary",
+          "object1": "product",
+          "object2": "order",
+          "parent": null,
+          "child": null,
+          "forward": "0,n",
+          "backward": "0,n",
+          "generated": false
+        }
+      ],
+      "sha256_lf": "f51d588f7a2c71503e716bf5e8fb627c2c9287dc61117980bfd43104fcdde659"
+    }
+  ]
+}

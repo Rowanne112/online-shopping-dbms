@@ -1,0 +1,49 @@
+{
+  "source": "sql/online_shopping.sql",
+  "source_sha256": "530a8839b0c678a36b62c36147b537a358d962b39ab93313a1d845cc9b6880f5",
+  "base_commit": "d10b6f0d9c2c1be00f149cd8e34d3d0c5e8501c2",
+  "powerdesigner": "16.7.1.6488",
+  "implemented_pdm": {
+    "file": "models/member-b/OnlineShopping.pdm",
+    "tables": 11,
+    "columns": 67,
+    "foreign_keys": 16,
+    "unique_keys": 10,
+    "check_expressions": 12,
+    "explicit_indexes": 7,
+    "views": 2,
+    "triggers": 0,
+    "result": "PASS"
+  },
+  "ldm": {
+    "entities": 11,
+    "attributes": 67,
+    "resolved_relationships": 16,
+    "non_generating_many_to_many_summary": 1,
+    "diagrams": 4,
+    "all_native_parent_child_and_min_max_checks": "PASS",
+    "result": "PASS"
+  },
+  "selected_3nf_pdm": {
+    "file": "models/member-b/normalization/OnlineShopping_3NF.pdm",
+    "tables": 11,
+    "columns": 64,
+    "foreign_keys": 14,
+    "unique_keys": 7,
+    "check_expressions": 12,
+    "explicit_indexes": 7,
+    "views": 2,
+    "triggers": 1,
+    "result": "PASS"
+  },
+  "selected_3nf_ldm": {
+    "entities": 11,
+    "attributes": 64,
+    "resolved_relationships": 14,
+    "non_generating_many_to_many_summary": 1,
+    "diagrams": 4,
+    "all_native_parent_child_and_min_max_checks": "PASS",
+    "result": "PASS"
+  },
+  "result": "PASS"
+}
