@@ -1,0 +1,11 @@
+SELECT DATE_FORMAT(o.order_time, '%Y-%m') AS order_month,
+       COUNT(*) AS paid_orders,
+       MIN(DATE(pay.paid_time)) AS first_payment_date,
+       ROUND(AVG(TIMESTAMPDIFF(SECOND, o.order_time, pay.paid_time)) / 60, 2)
+           AS avg_minutes_to_pay
+FROM `order` AS o
+JOIN payment AS pay ON pay.order_id = o.order_id
+WHERE o.order_time >= '2026-11-01' AND o.order_time < '2027-01-01'
+  AND o.status IN (1, 2) AND pay.status = 'success'
+GROUP BY order_month
+ORDER BY order_month;
