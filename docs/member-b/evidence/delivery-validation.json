@@ -1,0 +1,43 @@
+{
+  "result": "PASS",
+  "report_pages": 13,
+  "visual_pages_reviewed": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "render_engine": "Microsoft Word 16.0; bundled Poppler raster review at 108 dpi",
+  "report_body_font": "Times New Roman, 10.5 pt",
+  "pdf_font_families": [
+    "/BCDEEE+TimesNewRomanPSMT",
+    "/BCDFEE+TimesNewRomanPS-BoldMT",
+    "/BCDGEE+TimesNewRomanPS-BoldMT",
+    "/BCDHEE+TimesNewRomanPSMT"
+  ],
+  "docx_sha256": "55d3a9fca18d8aa671f2a6ce4f8a2918be2569bbe637faad40f5d4351315415e",
+  "pdf_sha256": "9429a5d5f7e61e8817429c2660d486ee023a291f2a0d0f81f830c7dedd269e98",
+  "model_pair_count": 2,
+  "png_count": 14,
+  "emf_count": 14,
+  "syntax_and_markdown_links": "PASS",
+  "existing_team_sql_php_tests_and_shared_docs_unchanged": true,
+  "selected_design": "3NF",
+  "selected_columns": 64,
+  "selected_foreign_keys": 14,
+  "C_follow_up_checklist": "docs/member-b/C-integration.md",
+  "live_mysql_checks": 24,
+  "fixture_rows": 137,
+  "execution_plans": 8,
+  "owned_test_server_stopped": true,
+  "scope": "Model/document checks and isolated MySQL constraint/plan validation; no production benchmark, application regression or shared-database migration claimed."
+}

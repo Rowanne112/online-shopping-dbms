@@ -1,0 +1,2 @@
+fk_address_user	user_id
+PRIMARY	address_id
