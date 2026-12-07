@@ -14,3 +14,5 @@ The earlier full authentication/database audit is preserved under history/2026-1
 | Existing installations may contain real data | Supply a fresh-install script and migration prerequisites; do not reset or migrate any shared installation. |
 
 Current validation: 62 tests passed without skips, full PHP/JS/Python checks and actual browser evidence. The previous user/auth security mechanisms and CSS remain unchanged. Scope boundaries and remaining B/D work are recorded in acceptance.md and handoff.md.
+
+A fresh read-only final review found no blocking or Important issue. It independently compared the 125 literal fixture rows across ten tables, the unchanged payment-generating SELECT, both views, the five approved trigger substitutions and package scope. Its Minor installation-privilege finding was checked against the official MySQL manual and corrected in setup/root README: a qualified DBA may be required under binary logging; the Web account receives no SUPER privilege. The reviewer did not run mutating tests; the main implementer ran the actual 62-test and archive/patch checks.

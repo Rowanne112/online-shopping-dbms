@@ -36,6 +36,9 @@ Use a schema-administration connection with DDL/TRIGGER privileges on a new deve
 mysql -u YOUR_SCHEMA_ADMIN -p --default-character-set=utf8mb4 --execute="source sql/online_shopping.sql"
 ```
 
+
+If binary logging is enabled and log_bin_trust_function_creators=0, a schema account with only database-level DDL/TRIGGER privileges may still encounter error 1419 when creating the trigger. Have an appropriately privileged DBA perform installation; do not grant SUPER to the Web application account or change global trust settings as part of the quickstart. See [MySQL stored-program binary logging](https://dev.mysql.com/doc/refman/8.0/en/stored-programs-logging.html). Inspect partial DDL state after an error before retrying.
+
 The script creates `online_shopping`. It stops at an existing table; do not use `--force` or replay it over an existing installation. MySQL DDL implicitly commits, so inspect partial state after an interrupted import. `sql/campus_trade.sql` is historical reference and must not be imported for this setup.
 
 ### 2. Supply explicit application credentials

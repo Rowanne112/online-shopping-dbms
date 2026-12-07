@@ -18,7 +18,7 @@
 - [x] Rebuild in fresh owned MySQL, run all authentication and expanded DB regressions, export actual metadata/results and inspect real browser behavior.
 - [x] Preserve earlier captures/results as dated historical evidence; add current schema/trigger/user-flow captures.
 - [x] Update C schema/normalization/setup/handoff/report/acceptance and root README with adopted 3NF paths and D authorization responsibilities.
-- [ ] Repair C packaging scope/base for the now-integrated B/E repository; verify C-only archive and patch application without replacing B/E files.
+- [x] Repair C packaging scope/base for the now-integrated B/E repository; verify C-only archive and patch application without replacing B/E files.
 - [ ] Review diff, run source/material checks, commit and publish through a PR using the user's existing push/merge authorization; do not push main directly.
 
 ## Review focus
