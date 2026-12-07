@@ -51,7 +51,6 @@ CREATE TABLE address (
 
 CREATE TABLE `order` (
     order_id INT NOT NULL,
-    buyer_id INT NOT NULL,
     address_id INT NOT NULL,
     status TINYINT NOT NULL DEFAULT 0 COMMENT '0 pending, 1 paid, 2 completed, 3 cancelled',
     order_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -90,9 +89,7 @@ CREATE TABLE cart (
 
 CREATE TABLE complaint (
     complaint_id INT NOT NULL,
-    order_id INT NOT NULL,
     order_item_id INT NOT NULL,
-    complainant_id INT NOT NULL,
     category ENUM('not_as_described','not_delivered','damaged','other') NOT NULL,
     reason VARCHAR(255) NOT NULL,
     handle_advice VARCHAR(255) NULL,
@@ -108,8 +105,9 @@ CREATE TABLE notice (
     publish_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB COMMENT='Platform announcements';
 
--- The order and complaint tables retain documented redundancy for the team contract.
--- Composite FKs enforce ownership; they do not prove strict 3NF (see schema.md).
+-- Adopted Member B 3NF contract: buyer identity is derived through Address;
+-- complaint ownership follows Order Item -> Order -> Address -> User.
+-- Request-level authorization remains application work (see docs/member-c/handoff.md).
 
 -- Phase 2: add all primary keys with ALTER TABLE, as required by the rubric.
 ALTER TABLE `user` ADD PRIMARY KEY (user_id);
@@ -151,17 +149,12 @@ ALTER TABLE product
     ADD CONSTRAINT ck_product_stock CHECK (stock >= 0),
     ADD CONSTRAINT ck_product_status CHECK (status IN (0,1));
 ALTER TABLE address
-    ADD CONSTRAINT uq_address_owner UNIQUE (address_id,user_id),
     ADD CONSTRAINT fk_address_user FOREIGN KEY (user_id) REFERENCES `user`(user_id);
 ALTER TABLE `order`
-    ADD CONSTRAINT uq_order_buyer UNIQUE (order_id,buyer_id),
-    ADD CONSTRAINT fk_order_buyer FOREIGN KEY (buyer_id) REFERENCES `user`(user_id),
-    ADD CONSTRAINT fk_order_address_owner FOREIGN KEY (address_id,buyer_id)
-        REFERENCES address(address_id,user_id),
+    ADD CONSTRAINT fk_order_address FOREIGN KEY (address_id) REFERENCES address(address_id),
     ADD CONSTRAINT ck_order_status CHECK (status IN (0,1,2,3));
 ALTER TABLE order_item
     ADD CONSTRAINT uq_order_product UNIQUE (order_id,product_id),
-    ADD CONSTRAINT uq_order_item_parent UNIQUE (order_item_id,order_id),
     ADD CONSTRAINT fk_order_item_order FOREIGN KEY (order_id) REFERENCES `order`(order_id),
     ADD CONSTRAINT fk_order_item_product FOREIGN KEY (product_id) REFERENCES product(product_id),
     ADD CONSTRAINT ck_order_item_quantity CHECK (quantity BETWEEN 1 AND 9999),
@@ -182,10 +175,8 @@ ALTER TABLE cart
     ADD CONSTRAINT fk_cart_product FOREIGN KEY (product_id) REFERENCES product(product_id) ON DELETE CASCADE,
     ADD CONSTRAINT ck_cart_quantity CHECK (quantity BETWEEN 1 AND 9999);
 ALTER TABLE complaint
-    ADD CONSTRAINT fk_complaint_line FOREIGN KEY (order_item_id,order_id)
-        REFERENCES order_item(order_item_id,order_id),
-    ADD CONSTRAINT fk_complaint_buyer FOREIGN KEY (order_id,complainant_id)
-        REFERENCES `order`(order_id,buyer_id),
+    ADD CONSTRAINT fk_complaint_order_item FOREIGN KEY (order_item_id)
+        REFERENCES order_item(order_item_id),
     ADD CONSTRAINT ck_complaint_status CHECK (status IN (0,1)),
     ADD CONSTRAINT ck_complaint_handling CHECK (
         (status=0 AND handle_time IS NULL) OR
@@ -197,7 +188,7 @@ ALTER TABLE notice
 CREATE INDEX idx_product_category_status_price ON product(category_id,status,price);
 CREATE INDEX idx_product_status_time ON product(status,post_time);
 CREATE INDEX idx_product_title ON product(title);
-CREATE INDEX idx_order_buyer_time ON `order`(buyer_id,order_time);
+CREATE INDEX idx_order_address_time ON `order`(address_id,order_time);
 CREATE INDEX idx_order_status_time ON `order`(status,order_time);
 CREATE INDEX idx_payment_status_time ON payment(status,paid_time);
 CREATE INDEX idx_notice_time ON notice(publish_time);
@@ -210,11 +201,31 @@ FROM product p JOIN category c ON p.category_id=c.category_id
 JOIN `user` u ON p.seller_id=u.user_id;
 
 CREATE VIEW v_order_summary AS
-SELECT o.order_id,o.buyer_id,o.address_id,o.status,o.order_time,
+SELECT o.order_id,a.user_id AS buyer_id,o.address_id,o.status,o.order_time,
        COUNT(oi.order_item_id) AS line_count,
        COALESCE(SUM(oi.quantity*oi.unit_price),0.00) AS amount
-FROM `order` o LEFT JOIN order_item oi ON o.order_id=oi.order_id
-GROUP BY o.order_id,o.buyer_id,o.address_id,o.status,o.order_time;
+FROM `order` o JOIN address a ON a.address_id=o.address_id
+LEFT JOIN order_item oi ON oi.order_id=o.order_id
+GROUP BY o.order_id,a.user_id,o.address_id,o.status,o.order_time;
+
+-- Member B trigger with user-approved byte-exact string comparisons.
+-- The utf8mb4_unicode_ci collation otherwise permits case/accent/space-only edits.
+DELIMITER //
+CREATE TRIGGER `trg_address_immutable` BEFORE UPDATE ON `address`
+FOR EACH ROW
+BEGIN
+    IF NOT ((NEW.`address_id` <=> OLD.`address_id`)
+        AND (NEW.`user_id` <=> OLD.`user_id`)
+        AND (CAST(NEW.`recipient` AS BINARY) <=> CAST(OLD.`recipient` AS BINARY))
+        AND (CAST(NEW.`phone` AS BINARY) <=> CAST(OLD.`phone` AS BINARY))
+        AND (CAST(NEW.`region` AS BINARY) <=> CAST(OLD.`region` AS BINARY))
+        AND (CAST(NEW.`street` AS BINARY) <=> CAST(OLD.`street` AS BINARY))
+        AND (CAST(NEW.`postal_code` AS BINARY) <=> CAST(OLD.`postal_code` AS BINARY))) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Address rows are immutable; insert a new address.';
+    END IF;
+END//
+DELIMITER ;
 
 -- DEMO DATA ONLY: public course accounts; do not import into a deployed service.
 -- The PHP module permits these seeded hashes only when APP_ENV=demo.
@@ -268,13 +279,13 @@ INSERT INTO address(address_id,user_id,recipient,phone,region,street,postal_code
 (10,10,'Indigo Demo','13800000010','Suzhou, Jiangsu','10 Example Road','215000'),
 (11,11,'Jules Demo','13800000011','Wuhan, Hubei','11 Example Road','430000');
 
-INSERT INTO `order`(order_id,buyer_id,address_id,status,order_time) VALUES
-(1,2,1,2,'2026-11-01 10:00:00'),(2,2,2,1,'2026-11-03 10:00:00'),
-(3,3,3,2,'2026-11-05 10:00:00'),(4,4,4,1,'2026-11-07 10:00:00'),
-(5,5,5,0,'2026-11-09 10:00:00'),(6,6,6,3,'2026-11-11 10:00:00'),
-(7,7,7,2,'2026-11-13 10:00:00'),(8,8,8,1,'2026-11-15 10:00:00'),
-(9,9,9,2,'2026-11-17 10:00:00'),(10,10,10,0,'2026-11-19 10:00:00'),
-(11,3,3,2,'2026-11-21 10:00:00'),(12,4,4,2,'2026-12-01 10:00:00');
+INSERT INTO `order`(order_id,address_id,status,order_time) VALUES
+(1,1,2,'2026-11-01 10:00:00'),(2,2,1,'2026-11-03 10:00:00'),
+(3,3,2,'2026-11-05 10:00:00'),(4,4,1,'2026-11-07 10:00:00'),
+(5,5,0,'2026-11-09 10:00:00'),(6,6,3,'2026-11-11 10:00:00'),
+(7,7,2,'2026-11-13 10:00:00'),(8,8,1,'2026-11-15 10:00:00'),
+(9,9,2,'2026-11-17 10:00:00'),(10,10,0,'2026-11-19 10:00:00'),
+(11,3,2,'2026-11-21 10:00:00'),(12,4,2,'2026-12-01 10:00:00');
 
 INSERT INTO order_item(order_item_id,order_id,product_id,quantity,unit_price) VALUES
 (1,1,1,1,99.90),(2,1,2,1,49.90),
@@ -305,17 +316,17 @@ INSERT INTO cart(user_id,product_id,quantity) VALUES
 (2,1,1),(2,3,2),(3,2,1),(4,5,1),(5,6,3),(6,7,1),
 (7,9,2),(8,10,1),(9,11,2),(10,1,1),(11,6,1),(11,7,2);
 
-INSERT INTO complaint(order_id,order_item_id,complainant_id,category,reason,handle_advice,handle_time,status) VALUES
-(1,1,2,'damaged','The package was dented.','Replacement arranged.','2026-11-04 12:00:00',1),
-(1,2,2,'not_as_described','Cable color differs from the description.',NULL,NULL,0),
-(3,5,3,'other','Please provide an invoice.','Invoice sent.','2026-11-08 12:00:00',1),
-(3,6,3,'damaged','Lamp cover arrived cracked.',NULL,NULL,0),
-(7,13,7,'not_as_described','Brightness differs from the description.',NULL,NULL,0),
-(7,14,7,'damaged','Storage box has a torn corner.',NULL,NULL,0),
-(9,17,9,'other','A page is missing.','Replacement arranged.','2026-11-20 12:00:00',1),
-(9,18,9,'not_as_described','The shirt size differs.',NULL,NULL,0),
-(11,21,3,'other','Please explain the warranty.',NULL,NULL,0),
-(12,23,4,'damaged','Mug lid was damaged.',NULL,NULL,0);
+INSERT INTO complaint(order_item_id,category,reason,handle_advice,handle_time,status) VALUES
+(1,'damaged','The package was dented.','Replacement arranged.','2026-11-04 12:00:00',1),
+(2,'not_as_described','Cable color differs from the description.',NULL,NULL,0),
+(5,'other','Please provide an invoice.','Invoice sent.','2026-11-08 12:00:00',1),
+(6,'damaged','Lamp cover arrived cracked.',NULL,NULL,0),
+(13,'not_as_described','Brightness differs from the description.',NULL,NULL,0),
+(14,'damaged','Storage box has a torn corner.',NULL,NULL,0),
+(17,'other','A page is missing.','Replacement arranged.','2026-11-20 12:00:00',1),
+(18,'not_as_described','The shirt size differs.',NULL,NULL,0),
+(21,'other','Please explain the warranty.',NULL,NULL,0),
+(23,'damaged','Mug lid was damaged.',NULL,NULL,0);
 
 INSERT INTO notice(publisher_id,title,content,publish_time) VALUES
 (1,'Welcome','Welcome to the Online Shopping Platform.','2026-11-01 08:00:00'),

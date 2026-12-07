@@ -1,23 +1,18 @@
-# Member C full review and corrections
+# Review of Member C's selected 3NF integration
 
-The final audit used the teacher's rubric, the user's six acceptance areas and the repository collaboration rules. A fresh reviewer examined all first-party C source, including the new tests/tools and unchanged C code. This is separate from the earlier delivery's six-issue review. No Critical issue was reported; Important issues were held for correction before PR readiness.
+The earlier full authentication/database audit is preserved under history/2026-12-03/review.md. This follow-up is scoped to the merged B checklist and existing team contributions.
 
-| Finding or requirement | Final correction and evidence |
+| Review point | Resolution / evidence |
 | --- | --- |
-| Primary keys declared in CREATE TABLE | All eleven PKs are added with ALTER TABLE; nine AUTO_INCREMENT columns are enabled only after their keys exist. The phase execution test checks the intermediate and final metadata. |
-| Incorrect blanket normalization implication | normalization.md identifies address_id -> buyer_id in Order and order_item_id -> order_id -> complainant_id in Complaint. Fields are preserved and exceptions require team confirmation. |
-| Password and phone boundaries | JavaScript/PHP agree on eight Unicode code points and 72 UTF-8 bytes. Phone syntax is explicit. Pure and real HTTP tests cover limits and Unicode round trips. |
-| Malformed actions/logout methods | Invalid action values/shapes return 400, invalid CSRF 403, unsupported methods 405. Anonymous failures no longer claim an authenticated identity. |
-| Missing login-frequency protection | Cross-session, case-insensitive user/IP and IP-wide fixed-window throttling; 429 with Retry-After; actual file/process concurrency tests. |
-| Reservations erased or applied to another window | Each in-flight check owns a random ticket. Success clears confirmed user failures while preserving others' pending checks. Late settlements cannot consume a new window's tickets. |
-| Truncation could discard committed failures | A stable separate lock protects complete synced temporary writes and atomic rename. Empty/corrupt existing state fails closed; blocked reads do not rewrite it. |
-| Public demo credentials/default database login | Explicit DB account required; no implicit root/empty password. Demo passwords require explicit demo mode and remain blocked after rehash. Production accepts a proper new ordinary account. |
-| Demo session migration after password rotation | Login records authentication mode and demo-credential use. Production rejects demo-origin and old unmarked sessions, even after the stored password changes. |
-| Concurrent password rotation overwritten by rehash | Rehash UPDATE compares the previously verified hash; a lost race rejects authentication. An actual MySQL row lock coordinates the regression. |
-| Arbitrary test DB/HTTP/filesystem target | Manifest/token, UUID, data directory, namespace, private PHP ownership handshake and exact private storage checks precede mutations. Foreign HTTP service and directory-override tests exercise refusal. |
-| Runner default PHP path and local-config fallback | Executables are resolved once via PATH; missing-credential service uses explicit empty overrides. The default PHP lookup was exercised in the final full run. |
-| Version/document drift | All delivered C materials use MySQL 8.0.31+. Historical internal plan floors were aligned as well. Root README correction remains with the group leader. |
+| Selected schema differs from deployed fresh-install SQL | Remove three fields and dependent constraints; exact live B metadata comparison confirms the selected types, defaults, key/action definitions, CHECKs and workload indexes. |
+| Ownership copies disappear | Preserve every fixture and reconstruct all twelve order buyers and ten complaint order/author pairs through required parent joins. The summary view retains derived buyer_id. |
+| Old tests assume stored buyer/composite FKs | Adapt those probes while retaining every original method; do not claim an FK authenticates a request. |
+| B trigger's collation equality permits changed bytes | Reproduced an accepted case-only UPDATE on the original body; user approved five binary string comparisons. Ordinary/case/accent/space changes, no-op and replacement behavior are regression tested. B synchronization remains explicit. |
+| E compatibility after schema projection | Execute E's unchanged batch and compare complete headers/rows/order with its committed baseline; also inspect the existing receipt page in the browser. |
+| Earlier 54-test evidence is stale for this schema | Archive it as dated history, run 62 tests on a new real instance and add current screenshots/transcripts. |
+| Old packaging base would collect teammates' files | Use the B/E-integrated base and an explicit C snapshot allowlist; verify a separate follow-up patch and protect B/E/D files. |
+| Existing installations may contain real data | Supply a fresh-install script and migration prerequisites; do not reset or migrate any shared installation. |
 
-All original 24 tests were retained. Final evidence: 54/54 passed, no skips; raw output and browser/CLI records are attached. No source claim depends on a second reviewer rerunning destructive tests; the fresh reviewer stayed read-only, and the implementer exercised the full regressions on a newly owned instance.
+Current validation: 62 tests passed without skips, full PHP/JS/Python checks and actual browser evidence. The previous user/auth security mechanisms and CSS remain unchanged. Scope boundaries and remaining B/D work are recorded in acceptance.md and handoff.md.
 
-The reviewer did not certify minimum runtime versions, inspect the final archive/browser captures, or complete D/E implementation, final LDM/PDM files or the team's strict-3NF decision. The implementer separately inspected the browser captures and archive/source consistency. The remaining team decisions are explicit in handoff.md and normalization.md. There are no deferred code findings in this delivery; teacher-wide strict-3NF compliance is not claimed.
+A fresh read-only final review found no blocking or Important issue. It independently compared the 125 literal fixture rows across ten tables, the unchanged payment-generating SELECT, both views, the five approved trigger substitutions and package scope. Its Minor installation-privilege finding was checked against the official MySQL manual and corrected in setup/root README: a qualified DBA may be required under binary logging; the Web account receives no SUPER privilege. The reviewer did not run mutating tests; the main implementer ran the actual 62-test and archive/patch checks.

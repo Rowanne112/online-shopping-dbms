@@ -1,31 +1,25 @@
-# Functional dependencies and normalization boundary
+# Adopted 3NF design and ownership boundary
 
-The physical schema preserves the field contract already handed to B, D and E. It does **not** claim that every stored relation is in strict third normal form. Composite foreign keys enforce consistency; they do not remove functional dependencies or prove 3NF.
+On 2026-12-07, the team adopted Member B's [selected design](../member-b/normalization.md) through PR #3. Member C now implements [the exact integration checklist](../member-b/C-integration.md) in sql/online_shopping.sql. The former 67-column schema and its 3NF exceptions are historical, not the current contract.
 
-## Order relation
+## Dependencies and reconstruction
 
-`order_id` is a candidate key. Under the current rule that an order must use an address owned by its buyer, `address_id -> buyer_id` also holds in the order relation: an address belongs to exactly one user, and the composite foreign key requires that owner to be the buyer.
+Previously, Order stored order_id -> address_id -> buyer_id, with address_id not a superkey of Order. The selected Order stores only order_id, address_id, status and order_time. Buyer identity is derived through Order.address_id -> Address.user_id. There is no stored buyer_id attribute in Order.
 
-`address_id` is not a superkey of Order, because several orders can reuse an address. `buyer_id` is a non-prime attribute. Therefore `order_id -> address_id -> buyer_id` is a transitive dependency and Order is not strictly in 3NF under the declared rules. The unique `(order_id,buyer_id)` index is a superkey with a redundant component; it is not a separate minimal candidate key that eliminates this violation.
+Previously, Complaint stored order_item_id -> order_id -> complainant_id even though multiple complaints could concern one line. The selected Complaint stores order_item_id with the complaint's own attributes. Derive its order and permitted author through Complaint -> Order Item -> Order -> Address -> User. Complaint no longer stores order_id or complainant_id.
 
-The retained `buyer_id` supplies the existing customer-history and authorization join contract. The composite address foreign key rejects inconsistent ownership. This is an explicit denormalization decision, not evidence of a fully normalized model.
+Mandatory FKs and parent identifiers yield exactly one parent at each step, so these joins reconstruct the removed values without multiplying rows. All twelve original order buyers and ten complaint order/author pairs are checked against the pre-integration fixtures. The three former composite superkeys are removed; UNIQUE(order_id,product_id) and UNIQUE(payment.order_id) remain.
 
-## Complaint relation
+Under B's stated identifier and business dependencies, the selected eleven-table model is in 3NF. This conclusion is scoped to those declared rules. Historical order-line unit_price is not determined by current Product.price. Payment.amount is a simulated event value; the checkout application must compare it with the line-derived total. Nullable UNIQUE email and transaction_ref are not treated as mandatory relational candidate keys.
 
-`complaint_id` is the candidate key; multiple complaints can refer to one order line. An order line belongs to one order, so `order_item_id -> order_id`. The complaint-buyer foreign key also imposes `order_id -> complainant_id`, because only the order's buyer can complain in this model. Neither determinant is a superkey of Complaint. Thus the stored copies of `order_id` and `complainant_id` create non-key dependencies and violate strict 3NF.
+## Immutable addresses and approved trigger correction
 
-The retained copies allow the current explicit order/buyer interface and let MySQL reject a line/order mismatch or a complaint by a different buyer using two composite foreign keys. That protects consistency while retaining redundancy and update restrictions. The indexes `(order_item_id,order_id)` and `(order_id,buyer_id)` exist to support these composite references; their uniqueness does not prove normalization.
+All seven Address attributes, including its identifier and owner, are immutable on UPDATE. Insert a replacement row for an edit, including an unused address. A byte-identical no-op update succeeds. Referenced addresses cannot be deleted because of the order FK; unused addresses may be deleted.
 
-## Other relations and business rules
+B's original trigger compares strings with the column collation. On the actual utf8mb4_unicode_ci server, changing recipient from Alex Demo to ALEX DEMO succeeded. The user explicitly approved a minimal correction: compare the five string attributes using CAST(... AS BINARY) with the existing null-safe equality operator. Identifier comparisons and the trigger's remaining structure/message are unchanged. Case, accent and trailing-space changes are rejected. See [the trigger correction record](trigger-correction.md). B must synchronize this trigger body in its PDM/review DDL; C does not edit B's files.
 
-User, Category, Product, Address, Order Item, Payment, Favorite, Cart and Notice separate their main subjects under the stated identifier and business-key dependencies. Order-line `unit_price` is the agreed sale-price snapshot, not a value determined by `product_id` alone. The order total is derived by a view. Payment amount records a simulated payment event and must be checked against the order total by checkout. These design choices do not establish a formal 3NF proof for all possible unstated business rules.
+## Application authorization remains necessary
 
-Address details and order-line prices are not made immutable by a trigger. The integrated application must append a new address instead of changing one used by historical orders and must not edit finalized line prices. Category cycles, administrator-only notice publication, nonempty checkout, stock reservation and cross-table order/payment status transitions also require application logic. Member C does not claim that foreign keys or CHECK constraints enforce those workflow rules.
+An FK establishes that an address or order line exists; it does not identify the HTTP caller. D must check that a chosen address belongs to the authenticated user before checkout, and that a complaint's line traces to that user before insertion. Do not accept a client-supplied buyer/complainant identifier as authority. Gift shipping or independently owned delivery addresses would require a revised business model.
 
-## Decision required from B, D, E and the group leader
-
-There are two reviewable options. The current delivery retains the redundant fields and documents the two 3NF exceptions to avoid silently breaking teammates' queries. If the rubric requires every physical relation to be strictly in 3NF, B must approve a revised model before the team presents that claim.
-
-A minimal alternative under the current ownership rules would remove `order.buyer_id` and derive the buyer through Address, then remove `complaint.order_id` and `complaint.complainant_id` and derive them through Order Item and Order. D/E queries and the read views would need coordinated updates. Buyer semantics, historical-address handling and any future ability to ship to another person's address must be agreed before choosing that decomposition. No such field removal or compatibility view has been applied in this delivery.
-
-Member C's SQL/authentication patch can be reviewed as-is. An unconditional "all physical tables satisfy 3NF" or whole-team final-acceptance claim remains blocked on the team's normalization decision.
+Category cycles, administrator-only announcements, nonempty checkout, stock reservation, finalized line-price preservation and cross-table order/payment state changes remain application rules. C's integration does not claim D's transactions or the whole team's final acceptance.

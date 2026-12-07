@@ -16,7 +16,7 @@
     "result": "2\n3"
   },
   "aggregate_group_order": {
-    "sql": "SELECT o.buyer_id,SUM(oi.quantity) AS units,SUM(oi.quantity*oi.unit_price) AS total FROM `order` o JOIN order_item oi USING(order_id) WHERE o.status IN(1,2) GROUP BY o.buyer_id ORDER BY total DESC,o.buyer_id",
+    "sql": "SELECT a.user_id AS buyer_id,SUM(oi.quantity) AS units,SUM(oi.quantity*oi.unit_price) AS total FROM `order` o JOIN address a USING(address_id) JOIN order_item oi USING(order_id) WHERE o.status IN(1,2) GROUP BY a.user_id ORDER BY total DESC,a.user_id",
     "result": "3\t4\t4251.00\n2\t5\t326.80\n4\t5\t284.00\n8\t3\t158.80\n7\t3\t147.00\n9\t2\t107.00"
   },
   "date_time": {
@@ -44,11 +44,11 @@
     "result": "2"
   },
   "multi_table_join": {
-    "sql": "SELECT o.order_id,COUNT(*) FROM `order` o JOIN user u ON o.buyer_id=u.user_id JOIN order_item oi USING(order_id) JOIN product p USING(product_id) JOIN category c USING(category_id) JOIN payment pay ON o.order_id=pay.order_id WHERE u.username='user1' AND pay.status='success' GROUP BY o.order_id ORDER BY o.order_id",
+    "sql": "SELECT o.order_id,COUNT(*) FROM `order` o JOIN address a USING(address_id) JOIN user u ON a.user_id=u.user_id JOIN order_item oi USING(order_id) JOIN product p USING(product_id) JOIN category c USING(category_id) JOIN payment pay ON o.order_id=pay.order_id WHERE u.username='user1' AND pay.status='success' GROUP BY o.order_id ORDER BY o.order_id",
     "result": "1\t2\n2\t2"
   },
   "division": {
-    "sql": "SELECT u.username FROM user u WHERE NOT EXISTS(SELECT 1 FROM product p WHERE p.category_id=2 AND NOT EXISTS(SELECT 1 FROM `order` o JOIN order_item oi USING(order_id) WHERE o.buyer_id=u.user_id AND oi.product_id=p.product_id AND o.status IN(1,2))) ORDER BY u.user_id",
+    "sql": "SELECT u.username FROM user u WHERE NOT EXISTS(SELECT 1 FROM product p WHERE p.category_id=2 AND NOT EXISTS(SELECT 1 FROM `order` o JOIN address a USING(address_id) JOIN order_item oi USING(order_id) WHERE a.user_id=u.user_id AND oi.product_id=p.product_id AND o.status IN(1,2))) ORDER BY u.user_id",
     "result": "user1"
   }
 }

@@ -1,0 +1,66 @@
+--------------
+SELECT trigger_name,event_manipulation,event_object_table,action_timing,action_statement FROM information_schema.triggers WHERE trigger_schema=DATABASE()
+--------------
+
+*************************** 1. row ***************************
+      TRIGGER_NAME: trg_address_immutable
+EVENT_MANIPULATION: UPDATE
+EVENT_OBJECT_TABLE: address
+     ACTION_TIMING: BEFORE
+  ACTION_STATEMENT: BEGIN
+    IF NOT ((NEW.`address_id` <=> OLD.`address_id`)
+        AND (NEW.`user_id` <=> OLD.`user_id`)
+        AND (CAST(NEW.`recipient` AS BINARY) <=> CAST(OLD.`recipient` AS BINARY))
+        AND (CAST(NEW.`phone` AS BINARY) <=> CAST(OLD.`phone` AS BINARY))
+        AND (CAST(NEW.`region` AS BINARY) <=> CAST(OLD.`region` AS BINARY))
+        AND (CAST(NEW.`street` AS BINARY) <=> CAST(OLD.`street` AS BINARY))
+        AND (CAST(NEW.`postal_code` AS BINARY) <=> CAST(OLD.`postal_code` AS BINARY))) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Address rows are immutable; insert a new address.';
+    END IF;
+END
+1 row in set (0.00 sec)
+
+--------------
+SELECT o.order_id,a.user_id AS buyer_id FROM `order` o JOIN address a USING(address_id) ORDER BY o.order_id
+--------------
+
++----------+----------+
+| order_id | buyer_id |
++----------+----------+
+|        1 |        2 |
+|        2 |        2 |
+|        3 |        3 |
+|        4 |        4 |
+|        5 |        5 |
+|        6 |        6 |
+|        7 |        7 |
+|        8 |        8 |
+|        9 |        9 |
+|       10 |       10 |
+|       11 |        3 |
+|       12 |        4 |
++----------+----------+
+12 rows in set (0.00 sec)
+
+--------------
+SELECT c.complaint_id,oi.order_id,a.user_id AS complainant_id FROM complaint c JOIN order_item oi USING(order_item_id) JOIN `order` o ON o.order_id=oi.order_id JOIN address a USING(address_id) ORDER BY c.complaint_id
+--------------
+
++--------------+----------+----------------+
+| complaint_id | order_id | complainant_id |
++--------------+----------+----------------+
+|            1 |        1 |              2 |
+|            2 |        1 |              2 |
+|            3 |        3 |              3 |
+|            4 |        3 |              3 |
+|            5 |        7 |              7 |
+|            6 |        7 |              7 |
+|            7 |        9 |              9 |
+|            8 |        9 |              9 |
+|            9 |       11 |              3 |
+|           10 |       12 |              4 |
++--------------+----------+----------------+
+10 rows in set (0.00 sec)
+
+Bye

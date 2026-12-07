@@ -1,0 +1,24 @@
+{
+  "base_commit": "9c193c5a77e4bf8ac0b8d8b95523124a0ccab095",
+  "before_sha256": "f3186c48465cf9c8350066a1fe46725741168d4ee9de934e67b638a483e33955",
+  "projected_sha256": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "tables": [
+    {
+      "table": "`order`",
+      "rows": 12,
+      "removed_columns": [
+        "buyer_id"
+      ],
+      "remaining_values_preserved": true
+    },
+    {
+      "table": "complaint",
+      "rows": 10,
+      "removed_columns": [
+        "complainant_id",
+        "order_id"
+      ],
+      "remaining_values_preserved": true
+    }
+  ]
+}

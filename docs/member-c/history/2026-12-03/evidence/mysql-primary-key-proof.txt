@@ -1,0 +1,41 @@
+--------------
+SELECT table_name,constraint_name FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND constraint_type='PRIMARY KEY' ORDER BY table_name
+--------------
+
++------------+-----------------+
+| TABLE_NAME | CONSTRAINT_NAME |
++------------+-----------------+
+| address    | PRIMARY         |
+| cart       | PRIMARY         |
+| category   | PRIMARY         |
+| complaint  | PRIMARY         |
+| favorite   | PRIMARY         |
+| notice     | PRIMARY         |
+| order      | PRIMARY         |
+| order_item | PRIMARY         |
+| payment    | PRIMARY         |
+| product    | PRIMARY         |
+| user       | PRIMARY         |
++------------+-----------------+
+11 rows in set (0.00 sec)
+
+--------------
+SELECT table_name,column_name,extra FROM information_schema.columns WHERE table_schema=DATABASE() AND extra LIKE '%auto_increment%' ORDER BY table_name
+--------------
+
++------------+---------------+----------------+
+| TABLE_NAME | COLUMN_NAME   | EXTRA          |
++------------+---------------+----------------+
+| address    | address_id    | auto_increment |
+| category   | category_id   | auto_increment |
+| complaint  | complaint_id  | auto_increment |
+| notice     | notice_id     | auto_increment |
+| order      | order_id      | auto_increment |
+| order_item | order_item_id | auto_increment |
+| payment    | payment_id    | auto_increment |
+| product    | product_id    | auto_increment |
+| user       | user_id       | auto_increment |
++------------+---------------+----------------+
+9 rows in set (0.00 sec)
+
+Bye

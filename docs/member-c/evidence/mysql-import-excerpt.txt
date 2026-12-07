@@ -2,11 +2,11 @@ RECORDED MYSQL CLI IMPORT - FIRST 70 LINES
 Complete unedited output: mysql-import-complete.txt
 
 --------------
-CREATE DATABASE IF NOT EXISTS member_c_test_4c2b0bda6ba5
+CREATE DATABASE IF NOT EXISTS member_c_test_7dd9c0057834
     CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 --------------
 
-Query OK, 1 row affected (0.01 sec)
+Query OK, 1 row affected (0.02 sec)
 
 --------------
 SET NAMES utf8mb4
@@ -27,7 +27,7 @@ CREATE TABLE `user` (
 ) ENGINE=InnoDB COMMENT='Registered customers and administrators'
 --------------
 
-Query OK, 0 rows affected (0.05 sec)
+Query OK, 0 rows affected (0.06 sec)
 
 --------------
 CREATE TABLE category (
@@ -37,7 +37,7 @@ CREATE TABLE category (
 ) ENGINE=InnoDB COMMENT='Product categories with optional parent category'
 --------------
 
-Query OK, 0 rows affected (0.06 sec)
+Query OK, 0 rows affected (0.05 sec)
 
 --------------
 CREATE TABLE product (
@@ -55,7 +55,7 @@ CREATE TABLE product (
 ) ENGINE=InnoDB COMMENT='Products; current stock is available inventory'
 --------------
 
-Query OK, 0 rows affected (0.04 sec)
+Query OK, 0 rows affected (0.06 sec)
 
 --------------
 CREATE TABLE address (
@@ -69,4 +69,4 @@ CREATE TABLE address (
 ) ENGINE=InnoDB COMMENT='Customer shipping addresses; used addresses must be retained'
 --------------
 
-Query OK, 0 rows affected (0.03 sec)
+Query OK, 0 rows affected (0.05 sec)

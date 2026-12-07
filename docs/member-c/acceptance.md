@@ -1,39 +1,33 @@
-# Member C final delivery acceptance
+# Member C selected 3NF integration acceptance
 
-Date: 2026-12-03, Asia/Shanghai. Scope: Member C database and user module only.
+Date: 2026-12-07 (Asia/Shanghai). Basis: the merged [B integration checklist](../member-b/C-integration.md), teacher's ALTER-key requirement and Member C's database/user scope.
 
 ## 1 Database and SQL
 
-Eleven primary keys are now added through ALTER TABLE; the nine AUTO_INCREMENT columns are enabled afterwards. The final field/relationship contract, eleven tables, seven explicit non-key indexes, two views and 137 fictional seed rows are preserved. Order-Payment is 1:0..1 throughout the implementation and report. The common team floor is MySQL 8.0.31+.
-
-The database suite checks staged DDL, constraints/ownership, optional payment, fixture counts, totals and chronology. Thirteen read-only fixture probes cover E's nine query categories without replacing E's assignment. [Actual metadata and outputs](evidence/mysql-all-metadata.txt) and [fixture results](evidence/fixture-results.json) are included.
-
-Order and Complaint are **not strictly 3NF** under the stated dependencies. Composite foreign keys ensure consistent redundant values; they do not establish 3NF. [Normalization analysis](normalization.md) gives the exact dependencies and decomposition options. No team field contract was silently changed. B/D/E must decide whether to accept the disclosed exceptions or coordinate decomposition before a blanket 3NF claim.
+Implemented the selected 11-table, 64-column, 14-FK design. Removed Order.buyer_id and Complaint.order_id/complainant_id; replaced their FKs, three redundant superkeys and the history index. The two views remain, with buyer_id derived in v_order_summary. All 137 fixtures and retained INSERT values survive. Eleven PKs are added by ALTER before nine AUTO_INCREMENT columns. There are seven additional UNIQUE constraints, twelve CHECKs, seven workload indexes and one address trigger. Order-Payment remains 1:0..1.
 
 ## 2 User module
 
-The PHP/MySQL/Bootstrap stack and existing CSS/UI remain. Password validation now agrees on Unicode code points and UTF-8 bytes; phone syntax, malformed actions and logout methods are explicit. Existing prepared statements, CSRF, escaping, session rotation, current status/role checks and idle expiration remain. New cross-session throttling handles concurrent attempts with window-bound tickets and atomic file replacement. Explicit DB credentials are required. Public demonstration credentials and demo-origin sessions are disabled outside explicit demo mode. Password rehash uses a compare-and-swap update to preserve concurrent password resets.
+Authentication source, security controls, field/session interfaces and UI/CSS are unchanged. The complete existing HTTP/configuration/input/rate/session tests passed against the normalized database. The new model does not authenticate checkout/complaint requests; D must check the derived owner against currentUser.user_id.
 
-All first-party C source, including unchanged files, was reviewed. The complete review and additional findings/fixes are in [review.md](review.md).
+## 3 Approved trigger difference and team integration
 
-## 3 Team integration
+The user approved binary comparison of five address strings after the unmodified B trigger allowed a case-only edit under utf8mb4_unicode_ci. Ordinary changes, case/accent/trailing-space changes and owner changes now fail; byte-identical no-op updates and replacement insertion work. B must synchronize this body in the PDM/review DDL; B's files were preserved. See [the explicit correction](trigger-correction.md).
 
-The latest GitHub commit check still found main at 7cc2d9281a109aa82550fe5650e0cedee0148838. Shared README/CONTRIBUTING, historical SQL and D's files remain unchanged. The group leader must update the root README from campus_trade.sql to online_shopping.sql and the new configuration/version requirements. [Handoff](handoff.md) explains the reusable DB/auth contracts and D's precise checklist for removing the temporary legacy-route block after adapting the incompatible SQL/UI.
+E's merged nine SQL files remain unchanged and their complete results match E's committed baseline. The root README, current schema dictionary, setup, report and [handoff](handoff.md) now describe the adopted paths and D's remaining work.
 
-## 4 Actual runtime and safety
+## 4 Actual runtime and regression
 
-The original 24 tests passed on a fresh isolated real MySQL instance before changes. The final fresh-instance run passed **54/54 tests, zero skips/failures, in 63.223 seconds**, on MySQL 8.0.46 and PHP 8.4.28. The supported minimum versions were not separately executed. [Raw final output](final-test-results.txt), [baseline](baseline-24-tests.txt) and [reproduction/safety details](validation.md) are included.
+Fresh owned MySQL 8.0.46/PHP 8.4.28 run: **62/62 passed, zero failures/skips, 138.194 seconds**. All prior 54 tests remain; eight integration tests add exact live B metadata comparison, all row/ownership preservation, address rules and unchanged E output. The old-schema red run demonstrated the missing behavior before implementation. [Raw result](final-test-results.txt) and [reproduction/safety](validation.md) are included.
 
-Mutating tests require generated ownership evidence, a disposable namespace, matching server UUID/data directory and a private live PHP identity handshake. They refuse default/shared/foreign targets and overridden storage directories before database, session or HTTP mutations. No existing team database was used.
+The shared database was not altered or reset. A retained-data installation needs backup and a separately coordinated migration. Minimum supported MySQL/PHP versions were not separately executed.
 
-## 5 Screenshots and English materials
+## 5 Real evidence and English materials
 
-Six original screenshots remain unchanged; ten final captures show desktop/mobile English forms, registration success, new-account login, post-logout interception and actual recorded MySQL import/structure/count/key output. The latter are transparently labelled browser displays of genuine CLI transcripts, not native Workbench/terminal screenshots. Complete output is retained. See [all screenshots](screenshots/README.md), [English report material](report-section.md), [schema dictionary](schema.md) and [setup](setup.md).
+Eight fresh screenshots (17-24) record current inventory/structure/trigger, registration, new login, post-logout interception, mobile form and the existing E report. Original sixteen captures remain unchanged and dated as historical reference. Current database transcripts and the complete import are genuine recorded CLI output. [Screenshots](screenshots/README.md), [schema](schema.md), [normalization](normalization.md) and [English report material](report-section.md) agree with the selected design.
 
-The browser really rejected a short Unicode password, registered audit_new_customer with a 24-code-point/72-byte password, logged in, logged out and intercepted another account-page request. That runtime account was created after seed counts were recorded and is not an added fixture.
+## 6 Delivery readiness
 
-## 6 Delivery and PR readiness
+The reproducible ZIP contains C files and an internal patch identical to the external patch, based on the B/E-integrated team commit 9c193c5. It excludes B/E source replacements and private runtime state. Packaging verifies archive bytes/hashes and applies the patch in an isolated base repository, comparing every C file to committed source.
 
-Run tools/package_member_c.py after committing. It generates MemberC_Database_User.zip and the byte-identical internal/external patch from committed C-only files, verifies archive CRC/bytes and hashes, applies the patch in a new local repository at the verified team base, and compares every applied file with the committed source. Runtime binaries/state, credentials, private manifests/router and internal planning files are excluded. The external verification JSON records the final commit and package hashes.
-
-**Ready for a review PR**, with the normalization decision and leader/D integration actions explicit in [PR.md](PR.md). This is not unconditional whole-team grading acceptance or permission to merge. No main push, remote publication or automatic PR merge was performed.
+Ready for a C integration PR with the approved trigger correction visible. B's trigger-model synchronization and D's application/transaction work remain team follow-ups; C does not claim complete shopping-system acceptance.

@@ -1,0 +1,31 @@
+--------------
+SELECT VERSION() AS mysql_version,DATABASE() AS isolated_database
+--------------
+
++---------------+----------------------------+
+| mysql_version | isolated_database          |
++---------------+----------------------------+
+| 8.0.46        | member_c_test_7dd9c0057834 |
++---------------+----------------------------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT 'tables' AS object_type,COUNT(*) AS object_count FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE' UNION ALL SELECT 'columns',COUNT(*) FROM information_schema.columns c JOIN information_schema.tables t USING(table_schema,table_name) WHERE c.table_schema=DATABASE() AND t.table_type='BASE TABLE' UNION ALL SELECT constraint_type,COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() GROUP BY constraint_type UNION ALL SELECT 'explicit indexes',COUNT(DISTINCT table_name,index_name) FROM information_schema.statistics WHERE table_schema=DATABASE() AND LEFT(index_name,4)='idx_' UNION ALL SELECT 'views',COUNT(*) FROM information_schema.views WHERE table_schema=DATABASE() UNION ALL SELECT 'triggers',COUNT(*) FROM information_schema.triggers WHERE trigger_schema=DATABASE()
+--------------
+
++------------------+--------------+
+| object_type      | object_count |
++------------------+--------------+
+| tables           |           11 |
+| columns          |           64 |
+| PRIMARY KEY      |           11 |
+| FOREIGN KEY      |           14 |
+| CHECK            |           12 |
+| UNIQUE           |            7 |
+| explicit indexes |            7 |
+| views            |            2 |
+| triggers         |            1 |
++------------------+--------------+
+9 rows in set (0.01 sec)
+
+Bye

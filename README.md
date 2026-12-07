@@ -6,8 +6,8 @@ Shenzhen University database systems course project. Member C's UI, current sche
 
 Member C's database and user module were integrated through [PR #1](https://github.com/Rowanne112/online-shopping-dbms/pull/1). The current database script is **[sql/online_shopping.sql](sql/online_shopping.sql)** and the database name is `online_shopping`.
 
-- Eleven tables: User, Category, Product, Address, Order, Order Item, Payment, Favorite, Cart, Complaint and Notice.
-- Primary keys added with `ALTER TABLE`, followed by `AUTO_INCREMENT`, unique/foreign keys and domain constraints; seven explicit non-key indexes and two views.
+- Selected 3NF schema from Member B: 11 tables, 64 columns, 14 foreign keys, 11 primary keys, 7 additional UNIQUE constraints and 12 CHECKs. Tables: User, Category, Product, Address, Order, Order Item, Payment, Favorite, Cart, Complaint and Notice.
+- Primary keys added with `ALTER TABLE`, followed by `AUTO_INCREMENT`, unique/foreign keys and domain constraints; seven explicit workload indexes, two views and one immutable-address trigger.
 - At least ten fictional rows per table, 137 seed rows in total, with fixture coverage for the nine query categories.
 - English registration, sign-in, protected account page and CSRF-protected sign-out; prepared statements, password hashing, session controls and cross-session login throttling.
 
@@ -30,11 +30,14 @@ Run these commands from the repository root. Detailed environment and integratio
 
 ### 1. Import the current schema
 
-Use a schema-administration connection on a new development database:
+Use a schema-administration connection with DDL/TRIGGER privileges on a new development database:
 
 ```powershell
 mysql -u YOUR_SCHEMA_ADMIN -p --default-character-set=utf8mb4 --execute="source sql/online_shopping.sql"
 ```
+
+
+If binary logging is enabled and log_bin_trust_function_creators=0, a schema account with only database-level DDL/TRIGGER privileges may still encounter error 1419 when creating the trigger. Have an appropriately privileged DBA perform installation; do not grant SUPER to the Web application account or change global trust settings as part of the quickstart. See [MySQL stored-program binary logging](https://dev.mysql.com/doc/refman/8.0/en/stored-programs-logging.html). Inspect partial DDL state after an error before retrying.
 
 The script creates `online_shopping`. It stops at an existing table; do not use `--force` or replay it over an existing installation. MySQL DDL implicitly commits, so inspect partial state after an interrupted import. `sql/campus_trade.sql` is historical reference and must not be imported for this setup.
 
@@ -73,7 +76,7 @@ Any other or unset `APP_ENV` uses production behavior, which blocks known public
 
 ## Verification and evidence
 
-The original 24-test baseline and the expanded **54-test suite** passed on isolated real MySQL/PHP instances, with no skips. The 54-test suite was also rerun successfully before merging PR #1. Desktop/mobile browser checks covered registration, new-account sign-in and access interception after sign-out.
+The original 24-test baseline and expanded 54-test suite passed before PR #1 on the former schema. They are historical evidence. The selected 3NF integration adds ownership, immutable-address, exact live metadata and unchanged E-report checks; use the current acceptance record and raw output below for its result. Desktop/mobile browser checks covered registration, new-account sign-in and access interception after sign-out.
 
 - [Acceptance checklist](docs/member-c/acceptance.md), [raw test output](docs/member-c/final-test-results.txt) and [reproduction/safety details](docs/member-c/validation.md).
 - [Screenshot index](docs/member-c/screenshots/README.md) and [recorded MySQL evidence](docs/member-c/evidence/mysql-identity-and-counts.txt). MySQL screenshots transparently display genuine recorded CLI output in a browser.
@@ -83,17 +86,17 @@ The original 24-test baseline and the expanded **54-test suite** passed on isola
 
 Order–Payment is **1:0..1**: every payment belongs to one order, while an order may have no payment row. All seed orders currently have one payment row. The integrated checkout workflow should create the order header, lines and a pending payment in one transaction.
 
-Order and Complaint retain redundant ownership/reference fields for the team contract and are **not strictly in 3NF** under the documented dependencies. Composite foreign keys enforce consistency but do not remove those dependencies. B, D and E must agree on the exceptions or a coordinated decomposition before claiming that all physical tables satisfy 3NF. See the [normalization analysis](docs/member-c/normalization.md) and [schema dictionary](docs/member-c/schema.md).
+B's selected 3NF contract is now implemented: Order.buyer_id and Complaint.order_id/complainant_id are removed. Derive buyers through Order -> Address -> User, and complaint ownership through Order Item -> Order -> Address. All Address attributes are immutable on UPDATE; edits insert replacement rows. D must verify request-level ownership before checkout/complaint insertion. The user approved byte-exact string comparisons in the address trigger to close a collation-equivalence loophole; [B must synchronize that body in its model/review DDL](docs/member-c/trigger-correction.md). See the [normalization analysis](docs/member-c/normalization.md) and [schema dictionary](docs/member-c/schema.md).
 
 | Member | Assigned work / next integration step |
 | --- | --- |
 | A | Requirements and combined English report; reuse the [Member C report materials](docs/member-c/report-section.md) |
-| B | Final LDM/PDM aligned with the current SQL, cardinalities and normalization decision |
+| B | Selected 3NF LDM/PDM merged; synchronize the approved address-trigger correction |
 | C | Database and user module; [deliverables and handoff](docs/member-c/README.md) |
 | D / group leader | Product CRUD, legacy-page adaptation, demonstration and final team integration |
-| E | Nine query implementations, explanations and demonstration; C's fixture probes are supporting checks |
+| E | Nine reports/demo merged in PR #4; unchanged results are checked against the integrated schema |
 
-The historical [reuse guide](docs/reuse-guide.md) describes the original scaffold and migration tasks; it is not the current installation guide. Model files, Product CRUD, the query demonstration and the combined report/presentation remain with their assigned owners.
+The historical [reuse guide](docs/reuse-guide.md) describes the original scaffold and migration tasks; it is not the current installation guide. B's model files and E's query demonstration are now present; their ownership remains unchanged. D's Product integration and the combined report/presentation remain team follow-ups.
 
 ## Repository layout
 

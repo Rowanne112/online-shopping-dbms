@@ -14,11 +14,21 @@ import uuid
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = '7cc2d9281a109aa82550fe5650e0cedee0148838'
+BASE = '9c193c5a77e4bf8ac0b8d8b95523124a0ccab095'
 PREFIX = 'MemberC_Database_User/'
-PROTECTED = {'README.md', 'CONTRIBUTING.md', 'docs/reuse-guide.md',
+PROTECTED = {'CONTRIBUTING.md', 'docs/reuse-guide.md',
              'sql/campus_trade.sql', 'web/home.php', 'web/admin.php',
              'web/includes/db_functions.php', 'web/style.css'}
+CORE = {'.gitignore', 'README.md', 'sql/online_shopping.sql',
+        'web/index.php', 'web/account.php', 'web/logout.php',
+        'web/assets/auth.css', 'web/assets/auth.js', 'web/assets/bootstrap.min.css', 'web/assets/bootstrap.LICENSE',
+        'web/includes/auth_check.php', 'web/includes/auth_functions.php', 'web/includes/db_config.php',
+        'web/includes/db_config.local.example.php', 'web/includes/session.php', 'web/includes/login_rate_limit.php',
+        'tools/verify_member_c.py', 'tools/export_member_c_evidence.py', 'tools/package_member_c.py'}
+
+
+def c_file(path):
+    return path in CORE or path.startswith(('tests/', 'docs/member-c/'))
 
 
 def git(*args, cwd=ROOT):
@@ -46,24 +56,27 @@ def main():
     changed = [p for p in changed if p]
     if PROTECTED.intersection(changed):
         parser.error('A protected teammate/shared file changed.')
-    paths = sorted(p for p in changed if not p.startswith('docs/superpowers/'))
-    allowed = ('.gitignore', 'sql/online_shopping.sql')
-    for path in paths:
-        if path not in allowed and not path.startswith(('web/', 'tests/', 'tools/', 'docs/member-c/')):
+    patch_paths = sorted(p for p in changed if not p.startswith('docs/superpowers/'))
+    for path in patch_paths:
+        if not c_file(path):
             parser.error('Unexpected delivery path: ' + path)
+    # Full C snapshot, but a follow-up patch against the already merged B/E base.
+    # In particular, never collect all tools/, web/ or docs/ from the team repo.
+    paths = sorted(p for p in git('ls-files', '-z').decode().split('\0') if p and c_file(p))
+    for path in paths:
         if '.local' in Path(path).parts or path.endswith('db_config.local.php'):
             parser.error('Private runtime file in delivery.')
     source = {p: git('show', head + ':' + p) for p in paths}
-    patch = git('diff', '--binary', BASE, head, '--', *paths)
+    patch = git('diff', '--binary', BASE, head, '--', *patch_paths)
     manifest = {'base_commit': BASE, 'source_commit': head,
-                'patch_sha256': digest(patch),
+                'patch_sha256': digest(patch), 'patch_files': patch_paths,
                 'files': {p: digest(data) for p, data in source.items()}}
     readme = f'''Member C: Database and User Module
 Source commit: {head}
 Team base: {BASE}
 
-This is a C-only overlay for the existing team repository, not a standalone
-implementation of the Product or nine-query modules. Keep teammates' files.
+This is a C-only overlay for the existing team repository after B PR #3 and
+E PR #4, not a standalone implementation of their modules. Keep their files.
 Use either the files or the patch, not both. For the patch, start from the
 listed base (or carefully review conflicts on a newer base), run
   git apply --check MemberC_Database_User.patch
@@ -75,12 +88,15 @@ Requires MySQL 8.0.31+, PHP 8.1+ with mysqli/mysqlnd. Supply explicit dedicated
 DB credentials. APP_ENV=demo is required for public course accounts.
 Do not import demonstration data into a deployed service.
 
-Evidence: original 24 tests passed; final 54 tests passed without skips on
-MySQL 8.0.46/PHP 8.4.28. Real browser/recorded CLI screenshots are included.
-Order and Complaint retain documented non-3NF dependencies; B/D/E must agree
-on exceptions or coordinated decomposition. Root README needs the leader's
-update. D must adapt the legacy pages before removing the temporary block.
-No main push, PR publication or merge was performed.
+Current acceptance uses B's selected 3NF contract: 11 tables, 64 columns,
+14 FKs, 7 additional UNIQUE constraints, 12 CHECKs, 2 views and 1 trigger.
+See final-test-results.txt and validation.md for the current fresh-instance
+run; the former 54-test run and earlier screenshots are dated history.
+The user approved byte-exact address string comparisons to close B's
+collation loophole; B must synchronize its PDM/review DDL trigger body.
+D must adapt the legacy pages and enforce request-level ownership before
+removing the temporary route block. This is a fresh-install script, not
+a shared-database ALTER migration. No runtime data is deployed by this ZIP.
 
 Runtime binaries, credentials, private test manifests and internal plans are
 excluded. Use tools/verify_member_c.py for a new isolated test environment.
@@ -120,7 +136,7 @@ delivery-manifest.json contains committed-source and patch SHA-256 hashes.
         assert (check/path).read_bytes() == data, path
     assert external.read_bytes() == entries[PREFIX+'member-c.patch']
     report = {'source_commit': head, 'base_commit': BASE,
-              'source_files': len(source), 'archive_entries': len(entries),
+              'source_files': len(source), 'patch_files': len(patch_paths), 'archive_entries': len(entries),
               'zip_sha256': digest(archive.read_bytes()), 'patch_sha256': digest(patch),
               'archive_crc_and_bytes': 'passed', 'isolated_base_patch_apply': 'passed',
               'applied_files_equal_committed_source': 'passed'}
