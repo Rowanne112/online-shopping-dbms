@@ -1,0 +1,85 @@
+.product-layout {
+    max-width: 1180px;
+    min-height: 65vh;
+    padding-top: 48px;
+    padding-bottom: 64px;
+}
+.product-layout .eyebrow { margin-bottom: 12px; }
+.product-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+.product-heading h1 {
+    font-weight: 650;
+    letter-spacing: -1px;
+    font-size: clamp(28px, 4vw, 38px);
+    margin: 0;
+}
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.product-toolbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 8px 0 18px;
+}
+.product-toolbar .filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.product-toolbar .form-control { min-height: 42px; }
+.product-table-wrap {
+    background: white;
+    border: 1px solid #e0e6ef;
+    border-radius: 16px;
+    overflow-x: auto;
+}
+.product-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+.product-table th, .product-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #e7ecf3;
+    text-align: left;
+    vertical-align: middle;
+}
+.product-table th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.product-table .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.product-table .empty { text-align: center; color: var(--muted); padding: 28px; }
+.product-table .ops { white-space: nowrap; }
+.status-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.status-pill.listed { background: #e8ffea; color: #237804; }
+.status-pill.unlisted { background: #f0f3f8; color: #60718a; }
+.mini-link { font-size: 13px; margin-right: 10px; }
+.inline-form { display: inline; }
+.muted { color: var(--muted); font-size: 12px; }
+.product-form {
+    max-width: 640px;
+    background: white;
+    border: 1px solid #e0e6ef;
+    border-radius: 16px;
+    padding: 28px;
+}
+.product-form .form-label { margin-top: 12px; }
+.form-actions { display: flex; gap: 10px; align-items: center; margin-top: 22px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+.btn-danger { background: #cf1322; border-color: #cf1322; color: #fff; }
+.btn-danger:hover { background: #a8071a; border-color: #a8071a; color: #fff; }
+@media (max-width: 767px) {
+    .product-layout { padding: 32px 20px 48px; }
+    .product-form { padding: 20px; }
+}
