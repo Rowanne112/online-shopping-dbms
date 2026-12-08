@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-08 Asia/Shanghai",
+  "purpose": "Real runner lifecycle regression; separate from the 62-test schema/auth run",
+  "root_cause": "Windows mysqld monitor termination could leave the serving child alive after test failure",
+  "correction": "Windows --no-monitor retains the real server Popen handle; cleanup stops only owned process handles and never reconnects for SQL SHUTDOWN",
+  "source": "https://dev.mysql.com/doc/refman/8.0/en/server-options.html#option_mysqld_no-monitor",
+  "checks": [
+    {
+      "case": "success",
+      "real_mysql_initialization": true,
+      "mysql_windows_option": "--no-monitor",
+      "real_schema_import_and_three_php_services": true,
+      "business_test_child": "deliberately substituted for lifecycle-only check",
+      "injected_first_identity_query_error": false,
+      "outcome": "success_returned",
+      "mysql_port": 3330,
+      "http_ports": [
+        18200,
+        18201,
+        18202
+      ],
+      "all_ports_closed": true,
+      "elapsed_seconds": 16.026
+    },
+    {
+      "case": "failure",
+      "real_mysql_initialization": true,
+      "mysql_windows_option": "--no-monitor",
+      "real_schema_import_and_three_php_services": true,
+      "business_test_child": "deliberately substituted for lifecycle-only check",
+      "injected_first_identity_query_error": false,
+      "outcome": "expected_failure_reported",
+      "mysql_port": 3331,
+      "http_ports": [
+        18210,
+        18211,
+        18212
+      ],
+      "all_ports_closed": true,
+      "elapsed_seconds": 20.829
+    },
+    {
+      "case": "first_identity_failure",
+      "real_mysql_initialization": true,
+      "mysql_windows_option": "--no-monitor",
+      "real_schema_import_and_three_php_services": false,
+      "business_test_child": "not reached",
+      "injected_first_identity_query_error": true,
+      "outcome": "expected_failure_reported",
+      "mysql_port": 3332,
+      "http_ports": [
+        18220,
+        18221,
+        18222
+      ],
+      "all_ports_closed": true,
+      "elapsed_seconds": 18.831
+    }
+  ],
+  "result": "PASS",
+  "recorded_at": "2026-12-08T09:24:56.244935+08:00"
+}

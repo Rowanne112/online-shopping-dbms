@@ -68,7 +68,7 @@ def main():
     def mysql(sql, database=None, required=True, verbose=False):
         command = [args.mysql,'--no-defaults','--protocol=TCP','-h','127.0.0.1',
                    '-P',str(args.mysql_port),'-u','root','--default-character-set=utf8mb4',
-                   '--batch','--raw','--skip-column-names']
+                   '--batch','--raw','--skip-column-names','--connect-timeout=2']
         if database:
             command.append(database)
         if verbose:
@@ -94,7 +94,10 @@ def main():
         (run_dir/'mysql-initialize.txt').write_text(initialized.stdout+initialized.stderr,encoding='utf-8')
         if initialized.returncode:
             raise RuntimeError('MySQL initialization failed; see the run log.')
-        server = launch([args.mysqld,'--no-defaults','--datadir='+data_dir.as_posix(),
+        # Windows otherwise adds a monitor whose termination can leave its
+        # serving child alive. Keep the actual server in our Popen handle.
+        monitor_options = ['--no-monitor'] if os.name == 'nt' else []
+        server = launch([args.mysqld,'--no-defaults',*monitor_options,'--datadir='+data_dir.as_posix(),
                          '--bind-address=127.0.0.1','--port='+str(args.mysql_port),
                          '--mysqlx=OFF','--console'],'mysql-server.txt',root_env)
         deadline = time.monotonic()+30
@@ -212,7 +215,10 @@ return false;
         successful = True
         return 0
     finally:
+        cleanup_error = None
         if not (args.keep and successful):
+            # Only retained process handles are stopped. Never reconnect as
+            # root to a port for SHUTDOWN: its server could have changed.
             for process in reversed(processes):
                 if process.poll() is None:
                     process.terminate()
@@ -220,10 +226,19 @@ return false;
                         process.wait(timeout=10)
                     except subprocess.TimeoutExpired:
                         process.kill()
-            # Deliberately retain the owned data/log directories for diagnosis.
-            # No recursive deletion and no shared-instance DROP DATABASE.
+                        process.wait(timeout=10)
+            if processes:
+                with socket.socket() as connection:
+                    connection.settimeout(.5)
+                    if connection.connect_ex(('127.0.0.1',args.mysql_port)) == 0:
+                        cleanup_error = RuntimeError('MySQL test port is still listening after cleanup; no other process was stopped.')
+            # Retain data/log directories for diagnosis. Never reuse this
+            # disposable instance; no recursive delete or shared-instance DROP.
         for log in logs:
             log.close()
+        if cleanup_error is not None:
+            raise RuntimeError('Isolated test cleanup failed.') from cleanup_error
+
 
 
 if __name__ == '__main__':
