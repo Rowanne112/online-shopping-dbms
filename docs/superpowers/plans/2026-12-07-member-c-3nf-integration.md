@@ -19,7 +19,7 @@
 - [x] Preserve earlier captures/results as dated historical evidence; add current schema/trigger/user-flow captures.
 - [x] Update C schema/normalization/setup/handoff/report/acceptance and root README with adopted 3NF paths and D authorization responsibilities.
 - [x] Repair C packaging scope/base for the now-integrated B/E repository; verify C-only archive and patch application without replacing B/E files.
-- [ ] Review diff, run source/material checks, commit and publish through a PR using the user's existing push/merge authorization; do not push main directly.
+- [x] Review diff, run source/material checks, commit and publish through a PR using the user's existing push/merge authorization; do not push main directly.
 
 ## Review focus
 
@@ -30,3 +30,5 @@
 - Package filtering must exclude B/E sources and private runtime state; the patch uses the new team base.
 
 Ruling: The user approved byte-exact comparisons for the five Address strings after a live reproduction of B's collation loophole. B files are preserved; PDM/review-DDL synchronization is a B follow-up. No shared database migration is attempted.
+
+Follow-up: PR #5 merged the selected schema. Final Windows lifecycle cleanup was corrected with --no-monitor and owned process handles; three real lifecycle probes passed. The source/data contract and original 62-test business result are unchanged.

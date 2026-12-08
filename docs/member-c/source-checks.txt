@@ -11,3 +11,5 @@ Images: 24 JPEGs verified; original 01-16 equal prior committed bytes.
 Browser: real selected-schema registration/login/logout; desktop/mobile and E receipt page checked.
 Archive/patch application and source hashes: external delivery verification JSON.
 Current local links and Git whitespace checks are checked again before committing.
+
+2026-12-08: runner cleanup uses Windows --no-monitor and only retained Popen handles. Three real lifecycle cases passed; all ports closed. The standalone lifecycle probes do not replace/recount the 62 business tests. Re-review found no blocking cleanup issue.

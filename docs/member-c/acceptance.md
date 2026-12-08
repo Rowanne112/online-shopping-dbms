@@ -31,3 +31,5 @@ Eight fresh screenshots (17-24) record current inventory/structure/trigger, regi
 The reproducible ZIP contains C files and an internal patch identical to the external patch, based on the B/E-integrated team commit 9c193c5. It excludes B/E source replacements and private runtime state. Packaging verifies archive bytes/hashes and applies the patch in an isolated base repository, comparing every C file to committed source.
 
 Ready for a C integration PR with the approved trigger correction visible. B's trigger-model synchronization and D's application/transaction work remain team follow-ups; C does not claim complete shopping-system acceptance.
+
+A separate 2026-12-08 tool follow-up fixes Windows monitor cleanup. Three real lifecycle probes (normal result, intentional test-child failure and first-identity-query failure) passed with all ports closed; their deliberate test-child substitution is explicitly recorded and does not inflate the 62-test business result. See validation.md and evidence/runner-cleanup-regression.json.
