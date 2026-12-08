@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 sys.dont_write_bytecode = True
 from lxml import etree as E
-from build_models import ROOT, NS, parse_schema, normalized
+from build_models import ROOT, NS, parse_schema, parse_legacy_schema, normalized
 
 
 def value(el, name, default=''):
@@ -137,7 +137,7 @@ def selected_ldm():
     for el in tree.findall('.//a:ObjectID',NS):el.text=str(uuid.uuid4()).upper()
     setv(m,'Name','Online Shopping - Selected 3NF Logical Data Model')
     setv(m,'Code','online_shopping_3nf_ldm')
-    setv(m,'Comment','Selected 3NF design under the documented ownership dependencies. Removes Order.buyer_id and Complaint.order_id/complainant_id. Member C schema integration is pending. All address values and owners are immutable on UPDATE.')
+    setv(m,'Comment','Selected 3NF design under the documented ownership dependencies. Removes Order.buyer_id and Complaint.order_id/complainant_id. Member C PR #5 integrated this contract. Address strings use byte-exact comparisons and all values/owners are immutable on UPDATE.')
     entities={value(e,'Code'):e for e in m.findall('c:Entities/o:Entity',NS)}
     attrs={};keys={}
     for name,entity in entities.items():
@@ -223,7 +223,7 @@ def repair():
     # PowerDesigner can migrate a default-named attribute when a relationship's
     # ends change. Bind the resolved joins to the team's existing FK attributes.
     path=ROOT/'models/member-b/OnlineShopping.ldm';tree,ids=load(path)
-    schema=parse_schema();model=tree.find('.//o:Model',NS)
+    schema=parse_legacy_schema();model=tree.find('.//o:Model',NS)
     n=max(int(k[1:]) for k in ids)+1
     entities={value(e,'Code'):e for e in model.findall('c:Entities/o:Entity',NS)}
     attrs={};keys={}
@@ -331,8 +331,18 @@ def trim():
         print(path.name,Image.open(path).size)
 
 
+def base_revision():
+    """Git provenance is optional in a complete source ZIP; SQL hashes are not."""
+    try:
+        result=subprocess.run(['git','rev-parse','origin/main'],cwd=ROOT,text=True,capture_output=True)
+    except OSError:
+        return None
+    return result.stdout.strip() if result.returncode==0 else None
+
+
 def audit(write_evidence=False):
     schema=parse_schema()
+    historical=parse_legacy_schema()
     native=json.loads((ROOT/'docs/member-b/evidence/native-model-check.json').read_text(encoding='utf-8-sig'))
     expected_models={'OnlineShopping.pdm','OnlineShopping.ldm','normalization/OnlineShopping_3NF.pdm','normalization/OnlineShopping_3NF.ldm'}
     assert {entry['file'] for entry in native['models']}==expected_models, 'Unexpected native model inventory'
@@ -340,7 +350,7 @@ def audit(write_evidence=False):
         path=ROOT/'models/member-b'/entry['file']
         actual=hashlib.sha256(path.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
         assert entry.get('sha256_lf')==actual,('Native evidence is stale; reopen and validate the model',entry['file'])
-    result={'source':schema['source'],'source_sha256':schema['sha256'],'base_commit':subprocess.check_output(['git','rev-parse','origin/main'],cwd=ROOT,text=True).strip(),'powerdesigner':native['powerdesigner_version'],'implemented_pdm':audit_pdm(ROOT/'models/member-b/OnlineShopping.pdm',schema),'ldm':audit_ldm(schema,native),'selected_3nf_pdm':audit_pdm(ROOT/'models/member-b/normalization/OnlineShopping_3NF.pdm',normalized(schema)),'selected_3nf_ldm':audit_ldm(normalized(schema),native,'normalization/OnlineShopping_3NF.ldm'),'result':'PASS'}
+    result={'source':schema['source'],'source_sha256':schema['sha256'],'base_commit':base_revision(),'powerdesigner':native['powerdesigner_version'],'historical_source':historical['source'],'historical_sha256_lf':historical['sha256'],'historical_reference_pdm':audit_pdm(ROOT/'models/member-b/OnlineShopping.pdm',historical),'historical_reference_ldm':audit_ldm(historical,native),'selected_3nf_pdm':audit_pdm(ROOT/'models/member-b/normalization/OnlineShopping_3NF.pdm',schema),'selected_3nf_ldm':audit_ldm(schema,native,'normalization/OnlineShopping_3NF.ldm'),'result':'PASS'}
     out=ROOT/'docs/member-b/evidence/model-audit.json'
     if write_evidence:out.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,indent=2))

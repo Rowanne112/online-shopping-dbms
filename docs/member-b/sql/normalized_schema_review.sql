@@ -1,5 +1,5 @@
--- Member B proposed schema, for review on a NEW database only.
--- This is not a migration and is not the current team application schema.
+-- Member B integrated 3NF contract, for review on a NEW database only.
+-- Mirrors the current team schema; this creates a scratch copy, not a migration.
 -- MySQL 8.0.31+; the creating account needs DDL/TRIGGER privileges.
 CREATE DATABASE `member_b_normalized_review` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `member_b_normalized_review`;
@@ -133,6 +133,7 @@ ALTER TABLE `category` ADD CONSTRAINT `fk_category_parent` FOREIGN KEY (`parent_
 ALTER TABLE `product` ADD CONSTRAINT `fk_product_seller` FOREIGN KEY (`seller_id`) REFERENCES `user` (`user_id`);
 ALTER TABLE `product` ADD CONSTRAINT `fk_product_category` FOREIGN KEY (`category_id`) REFERENCES `category` (`category_id`);
 ALTER TABLE `address` ADD CONSTRAINT `fk_address_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`);
+ALTER TABLE `order` ADD CONSTRAINT `fk_order_address` FOREIGN KEY (`address_id`) REFERENCES `address` (`address_id`);
 ALTER TABLE `order_item` ADD CONSTRAINT `fk_order_item_order` FOREIGN KEY (`order_id`) REFERENCES `order` (`order_id`);
 ALTER TABLE `order_item` ADD CONSTRAINT `fk_order_item_product` FOREIGN KEY (`product_id`) REFERENCES `product` (`product_id`);
 ALTER TABLE `payment` ADD CONSTRAINT `fk_payment_order` FOREIGN KEY (`order_id`) REFERENCES `order` (`order_id`);
@@ -140,9 +141,8 @@ ALTER TABLE `favorite` ADD CONSTRAINT `fk_favorite_user` FOREIGN KEY (`user_id`)
 ALTER TABLE `favorite` ADD CONSTRAINT `fk_favorite_product` FOREIGN KEY (`product_id`) REFERENCES `product` (`product_id`) ON DELETE CASCADE;
 ALTER TABLE `cart` ADD CONSTRAINT `fk_cart_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE;
 ALTER TABLE `cart` ADD CONSTRAINT `fk_cart_product` FOREIGN KEY (`product_id`) REFERENCES `product` (`product_id`) ON DELETE CASCADE;
-ALTER TABLE `notice` ADD CONSTRAINT `fk_notice_publisher` FOREIGN KEY (`publisher_id`) REFERENCES `user` (`user_id`);
-ALTER TABLE `order` ADD CONSTRAINT `fk_order_address` FOREIGN KEY (`address_id`) REFERENCES `address` (`address_id`);
 ALTER TABLE `complaint` ADD CONSTRAINT `fk_complaint_order_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_item` (`order_item_id`);
+ALTER TABLE `notice` ADD CONSTRAINT `fk_notice_publisher` FOREIGN KEY (`publisher_id`) REFERENCES `user` (`user_id`);
 ALTER TABLE `user` ADD CONSTRAINT `ck_user_status` CHECK (status IN (0,1));
 ALTER TABLE `product` ADD CONSTRAINT `ck_product_price` CHECK (price > 0);
 ALTER TABLE `product` ADD CONSTRAINT `ck_product_stock` CHECK (stock >= 0);
@@ -158,10 +158,10 @@ ALTER TABLE `complaint` ADD CONSTRAINT `ck_complaint_handling` CHECK ((status=0 
 CREATE INDEX `idx_product_category_status_price` ON `product` (`category_id`,`status`,`price`);
 CREATE INDEX `idx_product_status_time` ON `product` (`status`,`post_time`);
 CREATE INDEX `idx_product_title` ON `product` (`title`);
+CREATE INDEX `idx_order_address_time` ON `order` (`address_id`,`order_time`);
 CREATE INDEX `idx_order_status_time` ON `order` (`status`,`order_time`);
 CREATE INDEX `idx_payment_status_time` ON `payment` (`status`,`paid_time`);
 CREATE INDEX `idx_notice_time` ON `notice` (`publish_time`);
-CREATE INDEX `idx_order_address_time` ON `order` (`address_id`,`order_time`);
 
 CREATE VIEW `v_product_browse` AS
 SELECT p.product_id,p.seller_id,p.category_id,p.sku,p.title,p.description,
@@ -184,11 +184,11 @@ FOR EACH ROW
 BEGIN
     IF NOT ((NEW.`address_id` <=> OLD.`address_id`)
         AND (NEW.`user_id` <=> OLD.`user_id`)
-        AND (NEW.`recipient` <=> OLD.`recipient`)
-        AND (NEW.`phone` <=> OLD.`phone`)
-        AND (NEW.`region` <=> OLD.`region`)
-        AND (NEW.`street` <=> OLD.`street`)
-        AND (NEW.`postal_code` <=> OLD.`postal_code`)) THEN
+        AND (CAST(NEW.`recipient` AS BINARY) <=> CAST(OLD.`recipient` AS BINARY))
+        AND (CAST(NEW.`phone` AS BINARY) <=> CAST(OLD.`phone` AS BINARY))
+        AND (CAST(NEW.`region` AS BINARY) <=> CAST(OLD.`region` AS BINARY))
+        AND (CAST(NEW.`street` AS BINARY) <=> CAST(OLD.`street` AS BINARY))
+        AND (CAST(NEW.`postal_code` AS BINARY) <=> CAST(OLD.`postal_code` AS BINARY))) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Address rows are immutable; insert a new address.';
     END IF;

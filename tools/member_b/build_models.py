@@ -47,53 +47,110 @@ def names(text: str) -> list[str]:
     return [s.strip().strip("`") for s in text.split(",")]
 
 
-def parse_schema() -> dict:
-    source = ROOT / "sql/online_shopping.sql"
-    raw = source.read_text(encoding="utf-8-sig")
-    ddl = raw.split("-- DEMO DATA ONLY:")[0]
-    schema = {"source": "sql/online_shopping.sql", "sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "tables": {}, "references": [], "indexes": [], "views": [], "triggers": []}
-    for match in re.finditer(r"CREATE TABLE\s+`?(\w+)`?\s*\((.*?)\n\) ENGINE=InnoDB COMMENT='([^']*)';", ddl, re.S):
+LEGACY_SOURCE = ROOT / 'docs/member-b/history/2026-12-03/online_shopping.sql'
+LEGACY_SHA256_LF = 'f3186c48465cf9c8350066a1fe46725741168d4ee9de934e67b638a483e33955'
+
+
+def inventory(schema):
+    return {
+        'tables': len(schema['tables']),
+        'columns': sum(len(t['columns']) for t in schema['tables'].values()),
+        'foreign_keys': len(schema['references']),
+        'unique_keys': sum(len(t['keys']) - 1 for t in schema['tables'].values()),
+        'checks': sum(len(t['checks']) for t in schema['tables'].values()),
+        'indexes': len(schema['indexes']), 'views': len(schema['views']),
+        'triggers': len(schema['triggers']),
+    }
+
+
+def validate_schema(schema, expected_variant=None):
+    counts = inventory(schema)
+    signatures = {
+        'legacy67': dict(tables=11, columns=67, foreign_keys=16, unique_keys=10, checks=12, indexes=7, views=2, triggers=0),
+        'selected3nf': dict(tables=11, columns=64, foreign_keys=14, unique_keys=7, checks=12, indexes=7, views=2, triggers=1),
+    }
+    variant = next((name for name, required in signatures.items() if counts == required), None)
+    if variant is None or (expected_variant is not None and variant != expected_variant):
+        raise ValueError(f'Unexpected schema contract: {counts}; expected {expected_variant or "a supported contract"}')
+    for label, items in [('FK', schema['references']), ('index', schema['indexes']), ('view', schema['views']), ('trigger', schema['triggers'])]:
+        codes = [item['name'] for item in items]
+        if len(codes) != len(set(codes)):
+            raise ValueError('Duplicate ' + label + ' names')
+    removed = [('order', 'buyer_id'), ('complaint', 'order_id'), ('complaint', 'complainant_id')]
+    for table, name in removed:
+        present = any(c['name'] == name for c in schema['tables'][table]['columns'])
+        if present != (variant == 'legacy67'):
+            raise ValueError(f'Unexpected ownership column: {table}.{name}')
+    schema['variant'] = variant
+    return schema
+
+
+def parse_schema(source=None, *, expected_variant='selected3nf') -> dict:
+    """Read the integrated SQL by default; read the frozen legacy input explicitly.
+
+    This parser accepts the team's ALTER-staged SQL and B's generated review DDL.
+    Unsupported inventory or duplicate declarations fail instead of being silently
+    converted into a different design.
+    """
+    source = Path(source) if source is not None else ROOT / 'sql/online_shopping.sql'
+    payload = source.read_bytes().replace(b'\r\n', b'\n')
+    raw = payload.decode('utf-8-sig')
+    ddl = raw.split('-- DEMO DATA ONLY:')[0]
+    try:
+        label = source.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        label = str(source)
+    schema = {'source': label, 'sha256': hashlib.sha256(payload).hexdigest(), 'tables': {}, 'references': [], 'indexes': [], 'views': [], 'triggers': []}
+    table_pattern = r"CREATE TABLE\s+`?(\w+)`?\s*\((.*?)\n\)\s*ENGINE\s*=\s*InnoDB(?:\s+COMMENT='((?:[^']|'')*)')?;"
+    for match in re.finditer(table_pattern, ddl, re.S | re.I):
         name, body, comment = match.groups()
-        table = {"name": name, "comment": comment, "columns": [], "keys": [], "checks": []}
+        table = {'name': name, 'comment': (comment or '').replace("''", "'"), 'columns': [], 'keys': [], 'checks': []}
         for col in parts(body):
-            cm = re.fullmatch(r"(\w+)\s+((?:INT|TINYINT|DATETIME|TEXT|VARCHAR\(\d+\)|DECIMAL\(\d+,\d+\)|ENUM\([^\n]+?\)))(.*)", col, re.S | re.I)
+            cm = re.fullmatch(r'`?(\w+)`?\s+((?:INT|TINYINT|DATETIME|TEXT|VARCHAR\(\d+\)|DECIMAL\(\d+,\d+\)|ENUM\([^\n]+?\)))(.*)', col, re.S | re.I)
             if not cm:
-                raise ValueError("Unparsed column: " + col)
+                raise ValueError('Unparsed column: ' + col)
             code, typ, tail = cm.groups()
-            default = re.search(r"\bDEFAULT\s+('[^']*'|\w+)", tail)
-            cmt = re.search(r"\bCOMMENT\s+'([^']*)'", tail)
-            table["columns"].append({"name": code, "type": typ.lower() if not typ.upper().startswith("ENUM") else "enum" + typ[4:], "mandatory": "NOT NULL" in tail, "identity": bool(re.search(rf"ALTER TABLE `?{name}`? MODIFY {code} INT NOT NULL AUTO_INCREMENT", ddl)), "default": default.group(1) if default else None, "comment": cmt.group(1) if cmt else ""})
-        pk = re.search(rf"ALTER TABLE `?{name}`? ADD PRIMARY KEY \(([^)]+)\)", ddl)
+            default = re.search(r"\bDEFAULT\s+('[^']*'|\w+)", tail, re.I)
+            cmt = re.search(r"\bCOMMENT\s+'((?:[^']|'')*)'", tail, re.I)
+            identity = bool(re.search(rf'ALTER TABLE `?{name}`? MODIFY `?{code}`? INT NOT NULL AUTO_INCREMENT', ddl, re.I))
+            table['columns'].append({'name': code, 'type': typ.lower() if not typ.upper().startswith('ENUM') else 'enum' + typ[4:], 'mandatory': bool(re.search(r'\bNOT NULL\b', tail, re.I)), 'identity': identity, 'default': default.group(1) if default else None, 'comment': cmt.group(1).replace("''", "'") if cmt else ''})
+        pk = re.search(rf'ALTER TABLE `?{name}`? ADD PRIMARY KEY \(([^)]+)\)', ddl, re.I)
         if not pk:
-            raise ValueError("Missing PK: " + name)
-        table["keys"].append({"name": "pk_" + name, "columns": names(pk.group(1)), "primary": True})
-        blocks = re.findall(rf"ALTER TABLE `?{name}`?\s+(.*?);", ddl, re.S)
-        for block in blocks:
+            raise ValueError('Missing PK: ' + name)
+        table['keys'].append({'name': 'pk_' + name, 'columns': names(pk.group(1)), 'primary': True})
+        for block in re.findall(rf'ALTER TABLE `?{name}`?\s+(.*?);', ddl, re.S | re.I):
             for clause in parts(block):
-                uq = re.fullmatch(r"ADD CONSTRAINT (\w+) UNIQUE \(([^)]+)\)", clause, re.S)
-                fk = re.fullmatch(r"ADD CONSTRAINT (\w+) FOREIGN KEY \(([^)]+)\)\s+REFERENCES `?(\w+)`?\(([^)]+)\)(?: ON DELETE (CASCADE))?", clause, re.S)
-                ck = re.fullmatch(r"ADD CONSTRAINT (\w+) CHECK\s*\((.*)\)", clause, re.S)
+                uq = re.fullmatch(r'ADD CONSTRAINT `?(\w+)`? UNIQUE \(([^)]+)\)', clause, re.S | re.I)
+                fk = re.fullmatch(r'ADD CONSTRAINT `?(\w+)`? FOREIGN KEY \(([^)]+)\)\s+REFERENCES `?(\w+)`?\s*\(([^)]+)\)(?: ON DELETE (CASCADE|RESTRICT|NO ACTION))?', clause, re.S | re.I)
+                ck = re.fullmatch(r'ADD CONSTRAINT `?(\w+)`? CHECK\s*\((.*)\)', clause, re.S | re.I)
                 if uq:
-                    table["keys"].append({"name": uq[1], "columns": names(uq[2]), "primary": False})
+                    table['keys'].append({'name': uq[1], 'columns': names(uq[2]), 'primary': False})
                 if fk:
-                    schema["references"].append({"name": fk[1], "child": name, "child_columns": names(fk[2]), "parent": fk[3], "parent_columns": names(fk[4]), "delete": fk[5] or "RESTRICT"})
+                    schema['references'].append({'name': fk[1], 'child': name, 'child_columns': names(fk[2]), 'parent': fk[3], 'parent_columns': names(fk[4]), 'delete': 'CASCADE' if (fk[5] or '').upper() == 'CASCADE' else 'RESTRICT'})
                 if ck:
-                    table["checks"].append({"name": ck[1], "expression": " ".join(ck[2].split())})
-        schema["tables"][name] = table
-    for m in re.finditer(r"CREATE INDEX (\w+) ON `?(\w+)`?\(([^)]+)\);", ddl):
-        schema["indexes"].append({"name": m[1], "table": m[2], "columns": names(m[3])})
-    for m in re.finditer(r"CREATE VIEW (\w+) AS\s*(.*?);", ddl, re.S):
-        schema["views"].append({"name": m[1], "query": m[2].strip()})
-    assert len(schema["tables"]) == 11
-    assert sum(len(t["columns"]) for t in schema["tables"].values()) == 67
-    assert len(schema["references"]) == 16
-    assert sum(len(t["keys"]) - 1 for t in schema["tables"].values()) == 10
-    assert sum(len(t["checks"]) for t in schema["tables"].values()) == 12
-    assert len(schema["indexes"]) == 7 and len(schema["views"]) == 2
+                    table['checks'].append({'name': ck[1], 'expression': ' '.join(ck[2].split())})
+        schema['tables'][name] = table
+    for m in re.finditer(r'CREATE INDEX `?(\w+)`? ON `?(\w+)`?\s*\(([^)]+)\);', ddl, re.I):
+        schema['indexes'].append({'name': m[1], 'table': m[2], 'columns': names(m[3])})
+    for m in re.finditer(r'CREATE VIEW `?(\w+)`? AS\s*(.*?);', ddl, re.S | re.I):
+        schema['views'].append({'name': m[1], 'query': m[2].strip()})
+    pattern = r'(CREATE TRIGGER\s+`?(\w+)`?\s+(BEFORE|AFTER)\s+(UPDATE|INSERT|DELETE)\s+ON\s+`?(\w+)`?\s+FOR EACH ROW\s+BEGIN.*?\bEND)\s*//'
+    for m in re.finditer(pattern, ddl, re.S | re.I):
+        schema['triggers'].append({'name': m[2], 'table': m[5], 'time': m[3].title(), 'event': m[4].title(), 'sql': m[1]})
+    return validate_schema(schema, expected_variant)
+
+
+def parse_legacy_schema():
+    schema = parse_schema(LEGACY_SOURCE, expected_variant='legacy67')
+    if schema['sha256'] != LEGACY_SHA256_LF:
+        raise ValueError('The frozen d10b6f0 legacy SQL has changed')
     return schema
 
 
 def normalized(schema: dict) -> dict:
+    validate_schema(schema)
+    if schema['variant'] == 'selected3nf':
+        return copy.deepcopy(schema)
     alt = copy.deepcopy(schema)
     removals = {"order": {"buyer_id"}, "complaint": {"order_id", "complainant_id"}}
     for table, cols in removals.items():
@@ -113,7 +170,8 @@ def normalized(schema: dict) -> dict:
     alt["tables"]["address"]["comment"] += "\n" + ADDRESS_IMMUTABILITY_COMMENT
     alt["triggers"] = [{"name": "trg_address_immutable", "table": "address", "time": "Before", "event": "Update", "sql": address_trigger()}]
     alt["views"][1]["query"] = "SELECT o.order_id,a.user_id AS buyer_id,o.address_id,o.status,o.order_time,\n       COUNT(oi.order_item_id) AS line_count,\n       COALESCE(SUM(oi.quantity*oi.unit_price),0.00) AS amount\nFROM `order` o JOIN address a ON a.address_id=o.address_id\nLEFT JOIN order_item oi ON oi.order_id=o.order_id\nGROUP BY o.order_id,a.user_id,o.address_id,o.status,o.order_time"
-    return alt
+    alt['variant'] = 'selected3nf'
+    return validate_schema(alt, 'selected3nf')
 
 
 class NativeModel:
@@ -129,9 +187,9 @@ class NativeModel:
             if E.QName(el).namespace == "collection" and E.QName(el).localname not in {"DBMS", "TargetModels"}:
                 self.model.remove(el)
         self.set(self.model, "ObjectID", str(uuid.uuid4()).upper())
-        self.set(self.model, "Name", "Online Shopping - " + ("Selected 3NF Physical Data Model" if alternative else "Current SQL Reference Model"))
+        self.set(self.model, "Name", "Online Shopping - " + ("Selected 3NF Physical Data Model" if alternative else "Historical 67-column Reference Model"))
         self.set(self.model, "Code", "online_shopping_3nf" if alternative else "online_shopping")
-        self.set(self.model, "Comment", "Member B design. " + ("Selected 3NF design for handoff. Member C must integrate the schema; no shared database or application migration has been applied. " if alternative else "Reference of sql/online_shopping.sql before 3NF integration. Order and Complaint retain two documented 3NF exceptions. ") + "Target runtime: MySQL 8.0.31+; installed DBMS template: MySQL 5.0. Review DDL and documented constraints define the selected design.")
+        self.set(self.model, "Comment", "Member B design. " + ("Selected 3NF design integrated through Member C PR #5. Byte-exact address strings match the current SQL; no retained-data database migration is performed by these tools. " if alternative else "Historical reference of frozen d10b6f0 SQL before 3NF integration. Order and Complaint retain two documented 3NF exceptions. ") + "Target runtime: MySQL 8.0.31+; installed DBMS template: MySQL 5.0. Review DDL and documented constraints define the selected design.")
         for tag in ["History", "PackageOptionsText"]:
             for el in self.model.findall("a:" + tag, NS):
                 self.model.remove(el)
@@ -334,14 +392,15 @@ def main():
         d = original.find(".//o:PhysicalDiagram", NS)
         (WORK / "pdm-display.txt").write_text(d.findtext("a:DisplayPreferences", namespaces=NS), encoding="utf-8")
         original.write(str(seed), encoding="UTF-8", xml_declaration=True)
-    schema = parse_schema()
+    schema = parse_legacy_schema()
+    current = parse_schema()
     (WORK / "schema.json").write_text(json.dumps(schema, indent=2, ensure_ascii=False), encoding="utf-8")
-    (WORK / "schema-3nf.json").write_text(json.dumps(normalized(schema), indent=2), encoding="utf-8")
+    (WORK / "schema-3nf.json").write_text(json.dumps(current, indent=2), encoding="utf-8")
     full = {"category": (0, 0), "product": (35000, 0), "favorite": (70000, 0), "cart": (105000, 0), "notice": (0, 28000), "user": (35000, 28000), "order_item": (70000, 28000), "complaint": (105000, 28000), "address": (35000, 55000), "order": (70000, 55000), "payment": (105000, 55000)}
     commerce = {"user": (0, 0), "address": (0, 27000), "order": (35000, 27000), "payment": (35000, 54000), "product": (70000, 0), "order_item": (70000, 27000), "complaint": (105000, 27000)}
     catalog = {"category": (0, 0), "product": (35000, 0), "favorite": (70000, 0), "cart": (70000, 25000), "user": (35000, 30000), "address": (0, 30000), "notice": (35000, 57000)}
     for alternative in [False, True]:
-        data = normalized(schema) if alternative else schema
+        data = current if alternative else schema
         m = NativeModel(seed, data, alternative)
         m.build()
         m.diagram("01 All tables and keys", full)
@@ -349,7 +408,7 @@ def main():
         m.diagram("03 Users and catalog", catalog)
         path = OUT / ("normalization/OnlineShopping_3NF.pdm" if alternative else "OnlineShopping.pdm")
         m.save(path)
-    print(json.dumps({"tables": len(schema["tables"]), "columns": 67, "references": 16, "unique_keys": 10, "checks": 12, "indexes": 7, "views": 2, "source_sha256": schema["sha256"]}))
+    print(json.dumps({"current": inventory(current), "historical": inventory(schema), "source_sha256_lf": current["sha256"]}))
 
 
 if __name__ == "__main__":

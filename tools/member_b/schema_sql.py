@@ -1,4 +1,4 @@
-"""Review DDL and focused plan probes for the Member B normalization proposal."""
+"""Current 3NF review DDL and explicitly separated current/historical plan probes."""
 import re
 from build_models import ROOT, parse_schema, normalized
 from model_rules import address_trigger
@@ -8,8 +8,8 @@ def ddl(schema, database):
     if not re.fullmatch(r'[a-z][a-z0-9_]{0,63}', database):
         raise ValueError('Invalid review database name')
     lines = [
-        '-- Member B proposed schema, for review on a NEW database only.',
-        '-- This is not a migration and is not the current team application schema.',
+        '-- Member B integrated 3NF contract, for review on a NEW database only.',
+        '-- Mirrors the current team schema; this creates a scratch copy, not a migration.',
         '-- MySQL 8.0.31+; the creating account needs DDL/TRIGGER privileges.',
         f'CREATE DATABASE `{database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;',
         f'USE `{database}`;', 'SET NAMES utf8mb4;', '',
@@ -69,8 +69,8 @@ def write_review_files():
     out = ROOT / 'docs/member-b/sql'
     out.mkdir(parents=True, exist_ok=True)
     (out / 'normalized_schema_review.sql').write_text(ddl(normalized(parse_schema()), 'member_b_normalized_review'), encoding='utf-8')
-    lines = ['-- Read-only plan probes on the CURRENT team schema.',
-             '-- Select your schema in the client before sourcing this file.',
+    lines = ['-- Read-only plan probes on the HISTORICAL 67-column schema only.',
+             '-- Use only the archived 67-column schema; use selected_explain_probes.sql for the current schema.',
              '-- EXPLAIN only: these statements do not run the SELECT workloads.',
              '-- These are index-design probes, not Member E\'s nine-query submission.', '']
     for name, sql in PROBES.items():

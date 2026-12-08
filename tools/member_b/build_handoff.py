@@ -7,11 +7,17 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
-from build_models import ROOT, parse_schema, normalized
+from build_models import ROOT, parse_schema, parse_legacy_schema
 
 OUT=ROOT/'docs/member-b'
-BASELINE=parse_schema()
-SCHEMA=normalized(BASELINE)
+BASELINE=parse_legacy_schema()
+SCHEMA=parse_schema()
+VALIDATION=json.loads((ROOT/'docs/member-b/evidence/optimization/validation.json').read_text(encoding='utf-8'))
+if VALIDATION.get('result')!='PASS' or VALIDATION.get('source_sha256_lf')!=SCHEMA['sha256']:
+    raise ValueError('Run current-schema MySQL validation before building the report')
+CHECK_COUNT=VALIDATION['passed']
+if CHECK_COUNT!=len(VALIDATION['tests']) or not all(t['result']=='PASS' for t in VALIDATION['tests']):
+    raise ValueError('Incomplete live validation evidence')
 
 PURPOSES={
  'user':'Customers and administrators with account credentials and status.',
@@ -36,12 +42,12 @@ INDEX_REASONS={
  'idx_notice_time':'Recent-announcement lists.',
 }
 NORMALIZATION=[
- 'Member B selected the optimized 3NF design on 2026-12-07. Its eleven relations contain 64 columns, 14 FKs and seven additional UNIQUE constraints. The current shared SQL is retained as a 67-column reference until Member C integrates the selected contract; it is not represented as already migrated.',
+ 'Member C integrated the selected 3NF contract through PR #5 on 2026-12-07. The current SQL and selected native models contain eleven tables, 64 columns, 14 FKs and seven additional UNIQUE constraints. B synchronized the byte-exact address rule on 2026-12-08. The older 67-column design is a frozen historical reference, not the running schema.',
  'In the earlier Order relation, order_id is a candidate key and address_id determines buyer_id under the buyer-owned-address rule. The dependency order_id -> address_id -> buyer_id is transitive. A composite ownership FK checks consistency but does not remove this non-key dependency. The selected Order therefore stores address_id and derives its buyer through Address.',
  'In the earlier Complaint relation, order_item_id determines order_id and the order determines its buyer, the only allowed complainant. Multiple complaints may concern one line. The selected Complaint stores order_item_id and removes order_id and complainant_id; its ownership path is Complaint -> Order Item -> Order -> Address -> User.',
- 'Every retained mandatory FK path reaches exactly one parent, so joining those parent relations reconstructs the three removed values without multiplying rows. The fixture reconstruction found no mismatches across the 137 source rows. Three redundant composite superkeys used solely by the old FKs are removed; the business UNIQUE keys on Order Item and Payment remain.',
+ 'Every retained mandatory FK path reaches exactly one parent, so joining those parent relations reconstructs the three removed values without multiplying rows. The checks preserve 137 rows and reconstruct the removed ownership values without mismatches. Omitted CURRENT_TIMESTAMP defaults are evaluated separately by each fresh import. Three redundant composite superkeys used solely by the old FKs are removed; the business UNIQUE keys on Order Item and Payment remain.',
  'Under the documented identifier/business dependencies, the remaining nine relations separate their subjects. Order Item.unit_price is a historical checkout price, not the current Product price; Payment.amount records a payment event. The order total is derived from lines. Nullable UNIQUE email and transaction_ref are not assumed to be relational candidate keys.',
- 'The selected design enforces immutable Address values and ownership with trg_address_immutable, a BEFORE UPDATE trigger. All address edits insert a replacement row; no-op updates succeed and FKs restrict deletion of referenced rows. This protects historical buyers/shipping details without a concurrent order-existence read. Gift shipping or an independently owned delivery address requires a revised model. Request-level authorization still belongs in the application.',
+ 'The integrated design enforces immutable Address values and ownership with trg_address_immutable, a BEFORE UPDATE trigger. Its five string comparisons cast both values AS BINARY, so case, accent and trailing-space edits are rejected. All address edits insert a replacement row; no-op updates succeed and FKs restrict deletion of referenced rows. This protects historical buyers/shipping details without a concurrent order-existence read. Gift shipping or an independently owned delivery address requires a revised model. Request-level authorization still belongs in the application.',
 ]
 
 
@@ -79,7 +85,7 @@ def md_table(headers,rows):
 def write_markdown():
     OUT.mkdir(parents=True,exist_ok=True)
     dictionary=['# Selected 3NF data dictionary','',
-        'This is the adopted Member B target: 11 tables, 64 columns and 14 FKs. It follows [the selected review DDL](sql/normalized_schema_review.sql), obtained from the current team SQL by the documented normalization transformation. Member C must integrate it; the unchanged shared SQL is a pre-integration reference. PK = primary key; UQ = UNIQUE.','']
+        'This is the integrated team contract: 11 tables, 64 columns and 14 FKs. It follows [the selected review DDL](sql/normalized_schema_review.sql), parsed directly from [the current team SQL](../../sql/online_shopping.sql). The 67-column input is archived separately and is never used as the current schema. PK = primary key; UQ = UNIQUE.','']
     for n,t in SCHEMA['tables'].items():
         dictionary += ['## '+n,'',PURPOSES[n],'',md_table(['Attribute','MySQL type','NULL allowed','Keys, defaults and meaning'],[[c['name'],c['type'],'No' if c['mandatory'] else 'Yes',notes(n,c)] for c in t['columns']]),'']
         if t['checks']:dictionary += ['SQL CHECK expressions:','']+['- `'+c['name']+'`: `'+c['expression']+'`.' for c in t['checks']]+['']
@@ -87,7 +93,7 @@ def write_markdown():
         'Order does not store buyer_id; read it through Address.user_id. Complaint stores only order_item_id for its ownership path. Address rows are immutable on UPDATE: insert a replacement row to edit. The order summary view retains a derived buyer_id output. See [C integration](C-integration.md).','']
     (OUT/'data-dictionary.md').write_text('\n'.join(dictionary).rstrip()+'\n',encoding='utf-8')
     relationships=['# Selected 3NF relationship contract','',
-        'These cardinalities describe the selected 3NF design, pending Member C integration. `0..N` means zero or many; `1` means exactly one. An FK does not require a parent to already have a child.','',
+        'These cardinalities describe the integrated selected 3NF design in the current team SQL. `0..N` means zero or many; `1` means exactly one. An FK does not require a parent to already have a child.','',
         md_table(['Parent -> child','Participation','Physical constraint'],cardinality_rows()),'',
         '## Four required relationship types','',
         '- **1:1:** Order-Payment is optional on the Payment side: 0..1 payment rows per order, one order per payment, enforced by UNIQUE(payment.order_id).',
@@ -101,14 +107,14 @@ def write_markdown():
     normal=['# Adopted normalization decision','']
     for paragraph in NORMALIZATION:normal += [paragraph,'']
     normal += ['## Selected source files','',
-        '[LDM](../../models/member-b/normalization/OnlineShopping_3NF.ldm) and [PDM](../../models/member-b/normalization/OnlineShopping_3NF.pdm). The older pair in models/member-b/ records the pre-integration shared SQL only.','',
+        '[LDM](../../models/member-b/normalization/OnlineShopping_3NF.ldm) and [PDM](../../models/member-b/normalization/OnlineShopping_3NF.pdm). The older pair in models/member-b/ records the frozen historical 67-column SQL only; it is checked against history/2026-12-03/online_shopping.sql.','',
         '## Exact integration work','',
-        'See [C-integration.md](C-integration.md) for the three removed columns, four replaced/removed FKs, three removed superkeys, history index, immutable-address trigger, view, fixtures, tests and authorization boundary. C owns the SQL integration; D/E use this target for ongoing work.','',
+        'See [C-integration.md](C-integration.md) for the three removed columns, four replaced/removed FKs, three removed superkeys, history index, immutable-address trigger, view, fixtures, tests and authorization boundary. C completed the SQL integration in PR #5. D/E use the integrated ownership paths; B now matches the approved byte-exact trigger.','',
         '## Research and verification','',
-        'The selected native pair and review DDL passed model/native checks and 24 checks on an isolated MySQL 8.0.46 instance. Seven explicit workload indexes, one trigger and two views are represented. Eight plans were captured, without a production speedup claim. See [research](research.md) and [live validation](evidence/optimization/validation.json). No shared database migration or whole-application acceptance is claimed.','']
-    (OUT/'normalization.md').write_text('\n'.join(normal),encoding='utf-8')
+        'The synchronized native pair and review DDL passed model/native checks and {CHECK_COUNT} checks on an isolated MySQL 8.0.46 instance. Seven explicit workload indexes, one trigger and two views are represented. Eight plans were captured, without a production speedup claim. See [research](research.md) and [live validation](evidence/optimization/validation.json). No shared database migration or whole-application acceptance is claimed.','']
+    (OUT/'normalization.md').write_text('\n'.join(normal).replace('{CHECK_COUNT}',str(CHECK_COUNT)),encoding='utf-8')
     report=['# Online Shopping Database Design: selected 3NF contract','',
-        'Member B selected this design on 2026-12-07. Product is the CRUD entity. C must integrate this 64-column target into the shared SQL before the running application can be described as using it.','',
+        'Member C integrated this selected design in PR #5 on 2026-12-07; B synchronized its tools and trigger on 2026-12-08. Product is the CRUD entity. The current SQL and selected models share the same 64-column contract.','',
         '## Scope and entities','',md_table(['Entity','Primary key','Responsibility'],[[n,', '.join(t['keys'][0]['columns']),PURPOSES[n]] for n,t in SCHEMA['tables'].items()]),'',
         'The target has 11 tables, 64 columns, 14 FKs, 11 PKs, 7 additional UNIQUE constraints, 12 CHECK expressions, 7 explicit workload indexes, 2 views and 1 trigger.','',
         '## Logical design','',
@@ -122,10 +128,10 @@ def write_markdown():
     report += ['## Indexes and integrity','',md_table(['Index','Columns','Reason'],[[i['name'],', '.join(i['columns']),INDEX_REASONS[i['name']]] for i in SCHEMA['indexes']]),'',
         'Address.user_id uses its FK-supporting index; idx_address_user is not separately declared. Customer history joins Address and may require sorting across several addresses. v_order_summary retains derived buyer_id and line-derived totals. Twelve named CHECK expressions are grouped as equivalent checks on seven native PDM tables.','',
         '## Validation and team handoff','',
-        'All four native files were saved/reopened in PowerDesigner 16.7.1.6488. The audit checks the 67-column reference against the current SQL and the 64-column selected pair against its documented transformation, including types, nullability, defaults, identities, keys, exact joins/actions, cardinalities, CHECKs, indexes, views and trigger text. Native hashes reject stale records. PNG/EMF files are native exports; only outer PNG whitespace is trimmed.','',
-        'An isolated MySQL 8.0.46 run preserved 137 source rows and passed 24 checks. Eight execution plans were captured; a ten-row Notice scan is an observed choice, not an error or a production benchmark. The identity-verified owned server was normally shut down and its port closure checked.','',
-        'C uses [the integration checklist](C-integration.md); D/E implement against this selected ownership contract; A uses this report and selected figures. The old shared SQL remains unchanged in this B PR until C follows up. See [research and primary sources](research.md), [model audit](evidence/model-audit.json) and [live checks](evidence/optimization/validation.json).','']
-    (OUT/'report-section.md').write_text('\n'.join(report),encoding='utf-8')
+        'All four native files were saved/reopened in PowerDesigner 16.7.1.6488. The audit checks the 67-column pair against its frozen historical source and the selected pair directly against the current 64-column SQL, including types, nullability, defaults, identities, keys, exact joins/actions, cardinalities, CHECKs, indexes, views and trigger text. Native hashes reject stale records. PNG/EMF files are native exports; only outer PNG whitespace is trimmed.','',
+        'An isolated MySQL 8.0.46 run preserved 137 source rows and passed {CHECK_COUNT} checks. Eight execution plans were captured; a ten-row Notice scan is an observed choice, not an error or a production benchmark. The identity-verified owned server used --no-monitor on Windows; cleanup stopped its own process handle and checked port closure.','',
+        'The [completed integration and handoff](C-integration.md) records the C implementation; D/E implement against this selected ownership contract; A uses this report and selected figures. C integration is complete. This B synchronization changes only B-owned files; the current shared SQL is preserved. See [research and primary sources](research.md), [model audit](evidence/model-audit.json) and [live checks](evidence/optimization/validation.json).','']
+    (OUT/'report-section.md').write_text('\n'.join(report).replace('{CHECK_COUNT}',str(CHECK_COUNT)),encoding='utf-8')
     # README.md, C-integration.md and research.md are maintained independently.
 
 
@@ -189,10 +195,11 @@ def build_word():
     def page(title):doc.add_page_break();doc.add_heading(title,level=1)
     doc.add_heading('Online Shopping Database Design',0)
     para('Member B: selected 3NF logical and physical modeling')
-    para('Baseline: integrated team commit d10b6f0, including PRs #1 and #2. Product is the CRUD entity. This contribution supplies editable models, exported diagrams and the database-design material for the combined report.')
+    para('Current implementation: Member C PR #5 integrated the selected 3NF SQL on 2026-12-07. This 2026-12-08 update synchronizes the B byte-exact trigger, tools and report with that contract. Product is the CRUD entity; the older 67-column source is kept as history.')
     doc.add_heading('1. Scope and entity inventory',1)
     word_table(doc,['Entity','Primary key','Responsibility'],[[n,', '.join(t['keys'][0]['columns']),PURPOSES[n]] for n,t in SCHEMA['tables'].items()],[1.0,1.55,3.95])
-    para('Selected on 2026-12-07: 11 tables, 64 columns, 14 FKs, 7 additional UNIQUE constraints, 12 CHECK expressions, 7 explicit workload indexes, 2 views and 1 address trigger. C must integrate this contract into the shared SQL; the current 67-column pair is retained only as a reference.')
+    para('Selected on 2026-12-07: 11 tables, 64 columns, 14 FKs, 7 additional UNIQUE constraints, 12 CHECK expressions, 7 explicit workload indexes, 2 views and 1 address trigger. The selected models match the integrated shared SQL. The 67-column pair is historical only.')
+    source=doc.add_paragraph('Implementation source: ');source_link(source,'Integrated team SQL','https://github.com/Rowanne112/online-shopping-dbms/blob/e4d3e7569c8595e3934dfae950358ffc94db9042/sql/online_shopping.sql')
     page('2. Relationships and participation')
     para('The table states how many children one parent may have, and how many parents one child must have. SQL permits zero order lines while a header is being assembled; checkout must require a nonempty completed order.')
     word_table(doc,['Parent → child','Minimum and maximum','Foreign key'],cardinality_rows(),[1.6,2.0,2.9])
@@ -203,32 +210,33 @@ def build_word():
     doc.add_paragraph('Figure 1. Native PowerDesigner relationship examples. Labels 0,n and 1,1 mean zero-to-many and exactly one. Order–Payment is optional on the Payment side.',style='Caption')
     para('The selected LDM contains 11 entities, 64 attributes and 14 resolved relationships. One additional Order-Product N:N summary has generation disabled and is already resolved by Order Item. It does not create another association table.')
     page('4. Physical model and normalization')
-    para('The PDM maps identifiers to MySQL INT/AUTO_INCREMENT keys, uses composite primary keys for Cart/Favorite, and keeps exact VARCHAR, DECIMAL, DATETIME and ENUM definitions. NULL represents genuinely optional values. InnoDB and utf8mb4 are the shared storage/encoding choices.')
+    para('The PDM maps identifiers to MySQL INT/AUTO_INCREMENT keys, uses composite primary keys for Cart/Favorite, and keeps exact VARCHAR, DECIMAL, DATETIME and ENUM definitions. NULL represents optional values. InnoDB and utf8mb4 are the shared storage/encoding choices.')
     for text in NORMALIZATION[:4]:para(text)
     ref=doc.add_paragraph('Normalization framework: ');source_link(ref,'Microsoft database design basics','https://support.microsoft.com/en-us/access/database-design-basics')
-    para('The selected model removes Order.buyer_id and Complaint.order_id/complainant_id. The remaining subjects separate current catalog facts, historical line prices and payment events. Under the documented business dependencies, the chosen schema satisfies the 3NF design target. C integration remains a separate task.')
-    para('The decomposition is lossless under the current mandatory FK chain and address-ownership rules: each removed reference is reconstructed through exactly one parent. It requires immutable historical addresses/owners and coordinated SQL, authorization, view and query changes before integration.')
-    para('The selected PDM and review DDL now enforce immutable address values/ownership with trg_address_immutable. Edits insert replacement rows, no-op updates remain valid, and FKs restrict referenced-row deletion. This protects historical buyers and shipping data without querying concurrent Order rows inside the trigger.')
+    para('The selected model removes Order.buyer_id and Complaint.order_id/complainant_id. The remaining subjects separate current catalog facts, historical line prices and payment events. Under the documented business dependencies, the chosen schema satisfies the 3NF design target. C completed schema integration in PR #5; D still owns the request-level shopping workflow.')
+    para('The decomposition is lossless under the current mandatory FK chain and address-ownership rules: each removed reference is reconstructed through exactly one parent. The integrated SQL enforces address immutability; application authorization must follow the same ownership path.')
+    para('The selected PDM and review DDL now enforce immutable address values/ownership with trg_address_immutable. Edits insert replacement rows and FKs restrict referenced-row deletion. The five string fields use null-safe byte comparisons with CAST AS BINARY. Case, accent and trailing-space changes are rejected; no-op updates succeed.')
     ref=doc.add_paragraph('Trigger mechanism: ');source_link(ref,'MySQL trigger syntax','https://dev.mysql.com/doc/refman/8.0/en/trigger-syntax.html')
+    correction=doc.add_paragraph('Approved correction: ');source_link(correction,'C address-trigger correction','https://github.com/Rowanne112/online-shopping-dbms/blob/e4d3e7569c8595e3934dfae950358ffc94db9042/docs/member-c/trigger-correction.md')
     page('5. Indexes, views and integrity')
     word_table(doc,['Index','Columns','Reason'],[[i['name'],', '.join(i['columns']),INDEX_REASONS[i['name']]] for i in SCHEMA['indexes']],[2.5,1.4,2.6])
     para('Indexes follow filtering and ordering predicates; these are design rationales, not measured speedup claims. A normal title index cannot accelerate a leading-wildcard search. Avoid duplicate equivalent FK indexes when implementing the selected design.')
     ref=doc.add_paragraph('The selected design relies on the FK index for Address.user_id, retaining seven explicit workload indexes. Reference: ');source_link(ref,'MySQL foreign key indexes','https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html')
     para('v_product_browse joins catalog, category and seller. v_order_summary derives line_count and SUM(quantity × unit_price), avoiding a stored order total. Payment amount records an event and must be checked against the line-derived total by checkout.')
     para('Twelve named SQL CHECK expressions validate status domains, positive money, stock, quantities, successful-payment reference/time and complaint handling state. The native PDM stores their equivalent expressions grouped on seven tables and records all twelve original names in comments. The selected review DDL retains all twelve individual SQL constraint names.')
-    para('The locally installed DBMS template is MySQL 5.0; the actual project contract is MySQL 8.0.31+. C must integrate the reviewed 3NF DDL for deployment; an unchecked old-template export is not the target contract. Category acyclicity, administrator-only notice publication, stock reservation and cross-table state transitions require application logic.')
+    para('The locally installed DBMS template is MySQL 5.0; the actual project contract is MySQL 8.0.31+. The current shared SQL implements the reviewed 3NF contract; an unchecked old-template export is not the target contract. Category acyclicity, administrator-only notice publication, stock reservation and cross-table state transitions require application logic.')
     page('6. Validation and integration handoff')
     para('PowerDesigner 16.7.1.6488 reopened and saved both delivered LDM/PDM pairs. Native saved-model verification confirms every resolved relationship’s parent, child and minimum/maximum values. PNG and EMF exports are generated by PowerDesigner; only outer white margins are trimmed from the PNGs.')
-    para('The audit compares the reference pair against the 67-column shared SQL and the selected pair against its 64-column normalization transformation. It verifies exact fields, types, nullability, defaults, keys, FK joins/actions, logical participation, twelve CHECK expressions, seven explicit indexes, two views, the selected trigger and native-file hashes.')
-    para('Source: https://github.com/Rowanne112/online-shopping-dbms/blob/d10b6f0d9c2c1be00f149cd8e34d3d0c5e8501c2/sql/online_shopping.sql')
-    para('Pre-integration SQL SHA-256: '+SCHEMA['sha256'])
+    para('The audit compares the historical pair against its frozen d10b6f0 SQL and the selected pair directly against the current 64-column SQL. It verifies exact fields, types, nullability, defaults, keys, FK joins/actions, logical participation, twelve CHECK expressions, seven explicit indexes, two views, the selected trigger and native-file hashes.')
+    para('Current source: sql/online_shopping.sql. Historical source: docs/member-b/history/2026-12-03/online_shopping.sql.')
+    para('Current SQL SHA-256 (LF): '+SCHEMA['sha256'])
     word_table(doc,['Recipient','Material / integration use'],[
         ['A','This English contribution, the field dictionary, relationship matrix and model exports.'],
-        ['C','Selected 3NF sources and C-integration.md: exact schema/fixture/test changes for the follow-up SQL PR.'],
+        ['C','Schema integration is complete in PR #5. C-integration.md records the contract and remaining team handoff.'],
         ['D/E','Selected 3NF table/field names and ownership joins for ongoing implementation and query work.'],
-        ['Group leader','Review the B design PR, coordinate C integration and include the selected sources and figures in the combined submission.'],
+        ['Group leader','Review the B synchronization PR, include the selected sources/figures, and coordinate the remaining application/report integration.'],
     ],[1.1,5.4])
-    para('These checks verify modeling. They do not claim to rerun or complete Product CRUD, checkout, the nine query demonstrations, or whole-application acceptance. The existing SQL/PHP and earlier laboratory report are outside this change.')
+    para('These checks verify modeling and SQL compatibility, including the unchanged E report batch. Product CRUD, web authorization/transactions and whole-application acceptance remain with their assigned owners. No existing database or earlier laboratory report is altered.')
     page('Appendix A. Attribute dictionary')
     para('PK = primary key; UQ = UNIQUE. Composite FKs must be interpreted together as listed in the relationship matrix. Types/defaults follow the selected review DDL; there are nine generated integer identifiers and two composite primary keys.')
     for name,t in SCHEMA['tables'].items():
@@ -245,11 +253,11 @@ def build_word():
     doc.add_paragraph('Figure 2. Selected 3NF LDM with all eleven entities. Crow’s feet show the many side; exact min/max values are retained in the native relationship properties and the matrix.',style='Caption')
     page('Appendix B. Selected 3NF PDM overview')
     doc.add_picture(str(OUT/'diagrams/3nf-pdm-01.png'),width=Inches(6.4))
-    doc.add_paragraph('Figure 3. Selected 3NF PDM: 64 columns and 14 FKs. Member C must integrate the target before the application is described as running this schema.',style='Caption')
+    doc.add_paragraph('Figure 3. Selected 3NF PDM: 64 columns and 14 FKs. The selected schema is integrated into the current fresh-install script. Existing databases require a coordinated migration.',style='Caption')
     page('Appendix C. Research and optimization validation')
-    para('Primary database documentation was reviewed on 2026-12-07. The selected physical design removes a redundant explicit address index declaration and includes an immutable-row trigger. Both changes are represented in the native model and review DDL; they have not migrated the shared application.')
-    para('A new owned Oracle MySQL 8.0.46 instance imported the 137 fictional source rows. All eleven tables retained their row counts in the 3NF projection. Twenty-four checks passed, including exact buyer/complaint reconstruction, trigger behavior, FK index inventory, mandatory values, CHECKs, duplicate payments and orphan references. The server was stopped after verification.')
-    para('Eight execution plans were captured without FORCE INDEX. Six current-schema probes chose their intended keys; the ten-row Notice table used a scan. EXPLAIN ANALYZE executed one catalog SELECT. The evidence describes the small course fixture, not production performance or a concurrency benchmark.')
+    para('Primary database documentation was reviewed on 2026-12-07. The selected physical design removes a redundant explicit address index declaration and includes an immutable-row trigger. The native model and review DDL now match the integrated C SQL, including the approved byte-exact address correction.')
+    para('An owned Oracle MySQL 8.0.46 instance used the same 137-row fictional dataset across historical, current and review schemas. All eleven tables retained their row counts. {CHECK_COUNT} checks passed, including exact buyer/complaint reconstruction, trigger behavior, FK index inventory, mandatory values, CHECKs, duplicate payments and orphan references. The owned server process was stopped and port closure checked after verification.')
+    para('All nine unchanged E reports also matched their published headers, rows and ordering on both the current and review schemas. Eight execution plans were captured without FORCE INDEX. Six historical-schema probes chose their intended keys; the ten-row Notice table used a scan. EXPLAIN ANALYZE executed one catalog SELECT. The evidence describes the small course fixture, not production performance or a concurrency benchmark.')
     para('The model audit now reads without writing by default and rejects stale native records using normalized model hashes. The detailed README explains opening models, dependencies, read-only checks, live validation, rebuilding, integration and troubleshooting.')
     for title,url in [
         ('SAP PowerDesigner relationship properties','https://help.sap.com/docs/SAP_POWERDESIGNER/1f914d86319d43b7b2402532666583c0/569b448601844d57afb95270c7b98c2b.html'),
@@ -260,6 +268,9 @@ def build_word():
         ('MySQL comparison operators','https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html'),
     ]:source_link(doc.add_paragraph(),title,url)
     para('Project evidence: docs/member-b/evidence/optimization/. The separate research note links each source to the project decision and identifies the boundary between documented behavior and project-specific inference.')
+    for paragraph in doc.paragraphs:
+        for run in paragraph.runs:
+            if '{CHECK_COUNT}' in run.text:run.text=run.text.replace('{CHECK_COUNT}',str(CHECK_COUNT))
     path=OUT/'database-design.docx';doc.save(path)
     print('Created',path.name)
 

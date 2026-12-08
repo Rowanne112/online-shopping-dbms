@@ -5,16 +5,18 @@
       "file": "OnlineShopping.pdm",
       "native_open": true,
       "diagrams": 3,
+      "diagrams_exported": false,
       "tables": 11,
       "references": 16,
       "views": 2,
       "triggers": 0.0,
-      "sha256_lf": "1483b0bda16303c57128e8669d3043668a1348283421293c35ea0a049d45d98a"
+      "sha256_lf": "cb954e16543649ac16892c8840bc84a885d28b78f1138146a2a48b439d17b37f"
     },
     {
       "file": "OnlineShopping.ldm",
       "native_open": true,
       "diagrams": 4,
+      "diagrams_exported": false,
       "entities": 11,
       "relationships": 17,
       "cardinalities": [
@@ -189,22 +191,24 @@
           "generated": false
         }
       ],
-      "sha256_lf": "e2a8226d42925e9b0e7b1554a323f3fbf0276a0fa89b31279d17e52bcec110e2"
+      "sha256_lf": "d3fa2b91ba80ddcd3d30bd38fbcd05c8a29c733df351ac670da82053c7b31718"
     },
     {
       "file": "normalization/OnlineShopping_3NF.pdm",
       "native_open": true,
       "diagrams": 3,
+      "diagrams_exported": false,
       "tables": 11,
       "references": 14,
       "views": 2,
       "triggers": 1.0,
-      "sha256_lf": "aa5638f3331e92011ca09ecb4088b3f0b13b791d5b12c9051476db3c5d693565"
+      "sha256_lf": "5197b93a292311b5d8b04399e57514e8f8f0695a3a4c587d8f27423dfc1983a9"
     },
     {
       "file": "normalization/OnlineShopping_3NF.ldm",
       "native_open": true,
       "diagrams": 4,
+      "diagrams_exported": false,
       "entities": 11,
       "relationships": 15,
       "cardinalities": [
@@ -359,7 +363,7 @@
           "generated": false
         }
       ],
-      "sha256_lf": "f51d588f7a2c71503e716bf5e8fb627c2c9287dc61117980bfd43104fcdde659"
+      "sha256_lf": "a5214327e334e2a5ed42645c087a3c57993d547bd2dbf5ceb23a895ee53ed94d"
     }
   ]
 }

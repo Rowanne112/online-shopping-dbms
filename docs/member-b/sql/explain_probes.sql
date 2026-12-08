@@ -1,5 +1,5 @@
--- Read-only plan probes on the CURRENT team schema.
--- Select your schema in the client before sourcing this file.
+-- Read-only plan probes on the HISTORICAL 67-column schema only.
+-- Use only the archived 67-column schema; use selected_explain_probes.sql for the current schema.
 -- EXPLAIN only: these statements do not run the SELECT workloads.
 -- These are index-design probes, not Member E's nine-query submission.
 

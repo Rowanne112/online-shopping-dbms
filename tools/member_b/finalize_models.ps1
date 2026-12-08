@@ -1,4 +1,4 @@
-param([switch]$RegenerateLogical,[switch]$ExportOnly,[switch]$RelinkLogical)
+param([switch]$RegenerateLogical,[switch]$ExportOnly,[switch]$RelinkLogical,[switch]$ModelsOnly)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $modelRoot = Join-Path $repoRoot 'models/member-b'
@@ -82,8 +82,10 @@ foreach ($relative in $paths) {
             $null=$d.AutoLayout()
         }
         $number=$d.Code.Substring(0,2)
-        $d.ExportImage((Join-Path $diagramRoot "$prefix-$number.png"))
-        $d.ExportImage((Join-Path $diagramRoot "$prefix-$number.emf"))
+        if(-not $ModelsOnly){
+            $d.ExportImage((Join-Path $diagramRoot "$prefix-$number.png"))
+            $d.ExportImage((Join-Path $diagramRoot "$prefix-$number.emf"))
+        }
     }
     $m.Save($path,$false,'')
     if($logicalModel){
@@ -97,7 +99,7 @@ foreach ($relative in $paths) {
         }
         $diagrams=$m.LogicalDiagrams
     }
-    $record=[ordered]@{file=$relative;native_open=$true;diagrams=$diagrams.Count}
+    $record=[ordered]@{file=$relative;native_open=$true;diagrams=$diagrams.Count;diagrams_exported=(-not $ModelsOnly)}
     if($logicalModel){
         $record.entities=$m.Entities.Count;$record.relationships=$m.Relationships.Count
         $record.cardinalities=@($m.Relationships | ForEach-Object {
@@ -112,7 +114,7 @@ foreach ($relative in $paths) {
     $sha=[Security.Cryptography.SHA256]::Create()
     try {$record.sha256_lf=[BitConverter]::ToString($sha.ComputeHash($hashBytes)).Replace('-','').ToLowerInvariant()} finally {$sha.Dispose()}
     $native.models+=,$record
-    Write-Host "$relative saved and exported ($($record.diagrams) diagrams)."
+    Write-Host "$relative saved and checked ($($record.diagrams) diagrams; exported=$(-not $ModelsOnly))."
 }
 $native | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $evidenceRoot 'native-model-check.json') -Encoding utf8
 Write-Host 'Native PowerDesigner validation complete.'

@@ -1,8 +1,8 @@
 # Database research and optimization decisions
 
-Reviewed on 2026-12-07. This note uses primary MySQL, SAP and Microsoft documentation. The functional dependencies, design choices and experimental conclusions below are analyses of this project's own schema, not claims that those vendors endorse the project.
+Reviewed on 2026-12-07; integration synchronized on 2026-12-08. This note uses primary MySQL, SAP and Microsoft documentation. The functional dependencies, design choices and experimental conclusions below are analyses of this project's own schema, not claims that those vendors endorse the project.
 
-**Selection update, 2026-12-07:** Member B adopted the optimized 3NF design. The existing SQL pair remains a pre-integration reference. C follows [the integration checklist](C-integration.md); the selected pair is the target for D/E.
+**Integrated state:** C completed PR #5. B now reads the current 64-column SQL directly, preserves a frozen 67-column input, and matches [the approved byte-exact trigger](../member-c/trigger-correction.md). The historical selection narrative is not a pending migration task.
 
 ## Sources and their application
 
@@ -17,43 +17,41 @@ Reviewed on 2026-12-07. This note uses primary MySQL, SAP and Microsoft document
 | R7 | [MySQL: trigger syntax](https://dev.mysql.com/doc/refman/8.0/en/trigger-syntax.html) and [comparison operators](https://dev.mysql.com/doc/refman/8.0/en/comparison-operators.html) | Implement the proposed address update guard with OLD/NEW values and null-safe equality. |
 | R8 | [MySQL: EXPLAIN](https://dev.mysql.com/doc/refman/8.0/en/explain.html) and [ORDER BY optimization](https://dev.mysql.com/doc/refman/8.0/en/order-by-optimization.html) | Capture real chosen access paths. EXPLAIN ANALYZE executes the read query; its timings here are not a production benchmark. |
 
-## 1. Remove a redundant explicit index
+## 1. Index declarations and measured scope
 
-The selected 3NF design removes the explicit idx_address_user declaration and retains seven workload indexes. InnoDB supplies the FK-supporting user_id index, as confirmed by the [inventory](evidence/optimization/normalized-address-indexes.txt). This reduces redundant declarations; it does not imply that two duplicate physical indexes previously existed. See R3.
+The selected schema retains seven explicit workload indexes. Address.user_id uses its FK-supporting index, confirmed by the [live inventory](evidence/optimization/normalized-address-indexes.txt). Removing the old separate idx_address_user declaration reduced duplicate declarations; it does not prove that two identical physical trees previously existed. See R3.
 
-The current team schema remains aligned with Member C's script. The selected history index is `(address_id,order_time)` because the normalized Order no longer stores buyer_id. Buyer-history reads must join Address. They can need sorting across several addresses; this design does not promise an index-only global customer-time order. See R4/R5 and the captured normalized join plan.
+The current Order history index is (address_id,order_time). Customer history joins Address and may need sorting across several addresses. Index order follows the documented prefix rule; short integer primary keys keep secondary-key records compact. See R4/R5.
 
-## 2. Protect the assumptions behind the 3NF decomposition
+## 2. Normalization and the byte-exact correction
 
-Removing Order.buyer_id makes the historical buyer depend on Address.user_id. Allowing that value to change would silently change historical ownership. Editing the same row's recipient/street would also rewrite old shipping details. These are project-specific consequences of the dependency path; R1 supplies the normalization framework, not this business policy.
+The historical Order duplicated the buyer determined by Address. Complaint duplicated the order/buyer determined by its Order Item. The current 64-column schema removes those copies; mandatory parent paths reconstruct their values. The historical 67-column SQL is now frozen separately. These are project-specific dependency conclusions using R1's framework.
 
-The selected design now contains one native PDM trigger, `trg_address_immutable`, mirrored in the review DDL. It rejects changes to any Address value or owner, allows a no-op update, and requires an inserted replacement row for edits. Referenced-row deletion is still blocked by FKs. Unreferenced address rows may be deleted. The trigger compares one row's old/new values; it does not rely on an order-existence query whose view of concurrently inserted orders would need additional locking analysis. The implementation follows R7.
+C demonstrated that B's former null-safe string comparisons could accept case/accent/PAD SPACE variants under utf8mb4_unicode_ci. The approved fix casts both sides AS BINARY for recipient, phone, region, street and postal_code. B's generator, selected PDM and review DDL now match the current shared SQL. Numeric owner/identifier comparisons are unchanged. See [C's reproduction and decision](../member-c/trigger-correction.md), R7 and the current live checks.
 
-The trade-off is deliberate: even an unused address is edited by replacement. This fits the current buyer-owned address semantics. Gift shipping or an independent order buyer requires a different model; do not extend the ownership semantics by assumption.
+All address edits insert a replacement row, including unused-address edits. No-op updates succeed, referenced-row deletion is restricted and unused addresses may be deleted. The trigger compares OLD/NEW values without an order-existence query. Request-level authorization remains an application task. Gift shipping or independent order-buyer semantics require another design.
 
-## 3. Validate rather than force index usage
+## 3. Current verification
 
-The runner created a new owned Oracle MySQL 8.0.46 instance, checked its data directory/server identity, imported the 137 fictional source rows, created the normalized schema and copied all eleven tables' retained columns. It ran 24 successful checks, then stopped its own server. No shared database was used.
+The synchronized runner initializes its own MySQL 8.0.46 instance and imports historical SQL, current C SQL and generated review DDL. The 59 checks compare metadata, retained fixture values, ownership reconstruction, keys/checks/indexes, byte-exact updates and E's nine unchanged reports. All eleven tables retain 137 rows. Independently generated timestamp defaults are excluded from cross-import value comparison; explicit fixture values are compared.
 
-| Probe | Observed chosen key | Access type |
+Seven contract regressions also verify current/history inputs, idempotence, conversion equivalence, DDL round-trip behavior, the trigger factory and duplicate declarations. An already-normalized input is returned unchanged. The ordinary audit compares selected files directly to current SQL and historical files to their frozen source; it is read-only by default and checks native hashes.
+
+| Plan probe | Observed key | Access |
 | --- | --- | --- |
-| Category/status/price range | idx_product_category_status_price | range |
-| Recent listed products | idx_product_status_time | index |
-| Title prefix | idx_product_title | range |
-| Current buyer history | idx_order_buyer_time | ref |
-| Order status/date range | idx_order_status_time | range |
-| Payment status/date range | idx_payment_status_time | range |
-| Recent notices | none | ALL |
-| Normalized buyer history | Order: idx_order_address_time; Address: PRIMARY | index / eq_ref |
+| Historical category/status/price | idx_product_category_status_price | range |
+| Historical recent products | idx_product_status_time | index |
+| Historical title prefix | idx_product_title | range |
+| Historical buyer history | idx_order_buyer_time | ref |
+| Historical order status/time | idx_order_status_time | range |
+| Historical payment status/time | idx_payment_status_time | range |
+| Historical recent notices | none | ALL |
+| Current buyer history | Order idx_order_address_time; Address PRIMARY | index / eq_ref |
 
-The ten-row Notice table was scanned without a hint. These small-fixture plans are observations, not future guarantees. JSON row estimates differ from the actual execution information in EXPLAIN ANALYZE; no production speedup or concurrency result is claimed. See R8.
+The plans use small course fixtures without FORCE INDEX. A scan of the ten-row Notice table is an observation, not an error. JSON estimates and actual EXPLAIN ANALYZE execution information have different meanings. No production speedup or concurrency benchmark is claimed. See R8, [eight plans](evidence/optimization/explain-plans.json) and [actual catalog execution](evidence/optimization/catalog-explain-analyze.txt).
 
-Evidence: [validation](evidence/optimization/validation.json), [all eight plans](evidence/optimization/explain-plans.json), [actual read execution](evidence/optimization/catalog-explain-analyze.txt).
+## 4. Owned-instance cleanup and evidence
 
-## 4. Strengthen the modeling workflow
+Windows startup uses --no-monitor so the Popen handle represents the actual owned server. The runner verifies its data directory and UUID, stops only that handle, waits after terminate/kill and checks port closure. Cleanup does not reconnect as root to a potentially reused port. Successful evidence is written after cleanup; no existing XAMPP/shared instance is adopted.
 
-`verify_models.py audit` now performs a genuinely read-only audit. Updating model-audit.json requires `--write-evidence`. Native reopening records a line-ending-normalized file hash for each model; the audit rejects stale native evidence if the model changes. It also checks the selected trigger text/event/table, and refuses Python -O so disabled assertions cannot produce a false PASS.
-
-The isolated runner compares the connected server UUID with its newly initialized auto.cnf. Its cleanup sends SHUTDOWN to that verified instance, waits for the process and checks port closure. This covers Windows MySQL's serving child as well as its monitor parent; a parent exit alone is not accepted as server shutdown. Successful evidence is written after cleanup.
-
-The original course requires normalization to reduce redundancy; it does not literally require an unconditional all-tables-3NF claim. The supplied role assignment sets a stricter 3NF target for B. The compatible and normalized tracks are therefore retained separately, with their exact constraints and integration implications. This distinction follows the supplied requirements, rather than adding a new vendor requirement.
+The old 24-check record is retained under history/2026-12-07 and remains dated history. The current [validation record](evidence/optimization/validation.json) and [model audit](evidence/model-audit.json) identify the actual input source. Native fingerprints normalize CRLF to LF, and disabled assertions are refused by the audit. The report generator rejects absent or source-mismatched successful evidence.

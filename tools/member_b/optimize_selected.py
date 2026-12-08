@@ -22,14 +22,14 @@ def main():
     model=tree.find('.//o:Model',NS)
     set_value(model,'Name','Online Shopping - Selected 3NF Physical Data Model')
     set_value(model,'Code','online_shopping_3nf')
-    set_value(model,'Comment','Selected Member B 3NF design: 11 tables, 64 columns, 14 foreign keys. Member C must integrate this contract into the shared SQL and fixtures. Existing SQL is retained as a pre-integration reference; no shared database migration has been applied.')
+    set_value(model,'Comment','Selected Member B 3NF design: 11 tables, 64 columns, 14 foreign keys. Member C PR #5 integrated the contract into the shared SQL. Address strings use byte-exact comparisons. The 67-column pair is a historical reference; this authoring step does not migrate an existing database.')
     address=next(t for t in model.findall('c:Tables/o:Table',NS) if t.findtext('a:Code',namespaces=NS)=='address')
     for index in address.findall('c:Indexes/o:Index',NS):
         if index.findtext('a:Code',namespaces=NS)=='idx_address_user':
             address.find('c:Indexes',NS).remove(index)
     indexes=address.find('c:Indexes',NS)
     if indexes is not None and len(indexes)==0:address.remove(indexes)
-    set_value(address,'Comment',schema['tables']['address']['comment'])
+    set_value(address,'Comment',schema['tables']['address']['comment']+'\n'+ADDRESS_IMMUTABILITY_COMMENT)
     collection=address.find('c:Triggers',NS)
     if collection is None:collection=E.SubElement(address,'{collection}Triggers')
     trigger=next((t for t in collection if t.findtext('a:Code',namespaces=NS)=='trg_address_immutable'),None)
@@ -48,10 +48,17 @@ def main():
     model=tree.find('.//o:Model',NS)
     set_value(model,'Name','Online Shopping - Selected 3NF Logical Data Model')
     set_value(model,'Code','online_shopping_3nf_ldm')
-    set_value(model,'Comment','Selected Member B 3NF design under the documented buyer-owned-address dependencies. All address values and owners are immutable on UPDATE. Member C schema integration is pending.')
+    set_value(model,'Comment','Selected Member B 3NF design under the documented buyer-owned-address dependencies. All address values and owners are immutable on UPDATE. Member C PR #5 integrated the contract; byte-exact string comparisons match the shared SQL.')
     address=next(t for t in tree.findall('.//o:Entity[@Id]',NS) if t.findtext('a:Code',namespaces=NS)=='address')
-    set_value(address,'Comment',schema['tables']['address']['comment'])
+    set_value(address,'Comment',schema['tables']['address']['comment']+'\n'+ADDRESS_IMMUTABILITY_COMMENT)
     tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    # Keep the old pair clearly labelled as historical without changing its fields.
+    for extension,kind in [('pdm','Physical'),('ldm','Logical')]:
+        historical=ROOT/('models/member-b/OnlineShopping.'+extension)
+        old=E.parse(str(historical));meta=old.find('.//o:Model',NS)
+        set_value(meta,'Name','Online Shopping - Historical 67-column '+kind+' Reference')
+        set_value(meta,'Comment','Historical d10b6f0 schema: 67 columns and 16 FKs. Frozen source: docs/member-b/history/2026-12-03/online_shopping.sql. The running team schema is the separate selected 64-column design.')
+        old.write(str(historical),encoding='UTF-8',xml_declaration=True,pretty_print=True)
     print('Selected 3NF pair: 7 explicit workload indexes; immutable address rule and one native update trigger.')
 
 

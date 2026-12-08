@@ -1,9 +1,11 @@
-# Adopt Member B 3NF models and document C schema integration
+# Synchronize Member B models and tools with the integrated 3NF schema
 
-Select the normalized 11-entity design as B's final modeling contract. Its native LDM/PDM, field dictionary, cardinality matrix, report and figures agree on 64 columns and 14 FKs. The selected design removes three redundant ownership columns, relies on the supporting address-owner index and enforces immutable address values/ownership with one native update trigger.
+After C's PR #5, the shared SQL has 64 columns/14 FKs, while B's parser still required the former 67/16 contract and its trigger could accept collation-equivalent address edits. Update the selected PDM and trigger factory to the approved five byte-exact comparisons, and make the current SQL the direct input for audits/generation.
 
-The current 67-column pair remains a reference of the already-merged C SQL. This PR adds only B-owned files. C-integration.md lists the exact follow-up changes to the shared schema, fixtures, view, indexes, tests and documentation. C's user table/authentication field contract is unchanged. D/E can develop against the selected ownership paths.
+Freeze the d10b6f0 SQL separately for the historical model pair. Normalization is idempotent, includes the current trigger, and rejects duplicate declarations. Rebuilding historical/selected models no longer depends on one mutable SQL file serving both roles. Windows validation uses an owned --no-monitor server process and checks closure without root SQL SHUTDOWN.
 
-Validation: four source files saved/reopened in PowerDesigner 16.7.1.6488; read-only semantic audit of both tracks, exact FK joins/actions, min/max participation, checks, indexes, views, trigger and native hashes. An isolated MySQL 8.0.46 run preserved 137 fixture rows, passed 24 checks and captured eight plans. The verified server was shut down and its port closure checked. Word/PDF material is rendered and visually inspected; body font is Times New Roman 10.5 pt. The authoring workflow, dependencies and primary MySQL/SAP/Microsoft sources are documented.
+Update the detailed README, completed C handoff, dictionary, relationship/normalization text, Word/PDF contribution and current evidence. Historical records remain dated. No shared SQL, authentication/UI, E query source or C test source is changed.
 
-This is a modeling/design PR. Shared SQL deployment, C's integrated authentication regression, D's application/transaction implementation and E's graded query demonstration are follow-up work. No production performance claim or direct main-branch change is included.
+Validation: seven contract regressions; read-only native semantic audit; 59 isolated MySQL 8.0.46 checks comparing current/review metadata and 137 rows; all nine unchanged E reports match their published output. The selected model remains 11 tables/64 columns/14 FKs. Native files are saved/reopened, the report is rendered and every page is inspected, and the authoring workflow is checked on an isolated checkout before publication.
+
+This PR maintains B's deliverables. Whole-application checkout/stock/payment acceptance and combined team submission remain with their assigned owners.

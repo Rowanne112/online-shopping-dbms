@@ -1,0 +1,126 @@
+{
+  "result": "PASS",
+  "tested_utc": "2026-12-07T10:27:29.858447+00:00",
+  "mysql_version": "8.0.46",
+  "source_sha256": "530a8839b0c678a36b62c36147b537a358d962b39ab93313a1d845cc9b6880f5",
+  "fixture_rows_per_table": {
+    "user": 12,
+    "category": 10,
+    "product": 12,
+    "address": 11,
+    "order": 12,
+    "order_item": 24,
+    "payment": 12,
+    "favorite": 12,
+    "cart": 12,
+    "complaint": 10,
+    "notice": 10
+  },
+  "fixture_total": 137,
+  "tests": [
+    {
+      "name": "owned server identity and data directory",
+      "result": "PASS"
+    },
+    {
+      "name": "Oracle MySQL 8.0.31+ contract",
+      "result": "PASS"
+    },
+    {
+      "name": "all eleven fixture row counts survive normalization",
+      "result": "PASS"
+    },
+    {
+      "name": "normalized column count is 64",
+      "result": "PASS"
+    },
+    {
+      "name": "fourteen normalized FKs",
+      "result": "PASS"
+    },
+    {
+      "name": "twelve enforced CHECKs",
+      "result": "PASS"
+    },
+    {
+      "name": "one address update trigger",
+      "result": "PASS"
+    },
+    {
+      "name": "order buyer reconstruction matches all source rows",
+      "result": "PASS"
+    },
+    {
+      "name": "complaint reconstruction matches all source rows",
+      "result": "PASS"
+    },
+    {
+      "name": "single user_id support index without redundant explicit copy",
+      "result": "PASS"
+    },
+    {
+      "name": "seven explicit workload indexes",
+      "result": "PASS"
+    },
+    {
+      "name": "reject changing the buyer through address ownership",
+      "result": "PASS"
+    },
+    {
+      "name": "reject modifying historical shipping details",
+      "result": "PASS"
+    },
+    {
+      "name": "no-op address update remains valid",
+      "result": "PASS"
+    },
+    {
+      "name": "replacement address can be inserted",
+      "result": "PASS"
+    },
+    {
+      "name": "referenced address deletion remains blocked by FK",
+      "result": "PASS"
+    },
+    {
+      "name": "nonpositive price CHECK",
+      "result": "PASS"
+    },
+    {
+      "name": "NULL price rejected separately by NOT NULL",
+      "result": "PASS"
+    },
+    {
+      "name": "quantity CHECK",
+      "result": "PASS"
+    },
+    {
+      "name": "one payment per order",
+      "result": "PASS"
+    },
+    {
+      "name": "orphan complaint rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "successful payment needs time and reference",
+      "result": "PASS"
+    },
+    {
+      "name": "seven baseline plans plus normalized join plan captured",
+      "result": "PASS"
+    },
+    {
+      "name": "EXPLAIN ANALYZE executed an actual read query",
+      "result": "PASS"
+    }
+  ],
+  "passed": 24,
+  "normalized_explicit_indexes": 7,
+  "normalized_triggers": 1,
+  "plan_count": 8,
+  "performance_scope": "Small course fixtures; plans/constraint behavior only. No production speedup or concurrency benchmark claimed.",
+  "ownership": "A new owned data directory and server UUID were verified before importing or mutating.",
+  "elapsed_seconds": 17.281,
+  "owned_server_stopped": true
+}
