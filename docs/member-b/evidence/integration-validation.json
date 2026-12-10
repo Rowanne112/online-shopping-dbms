@@ -1,0 +1,54 @@
+{
+  "result": "PASS",
+  "recorded_utc": "2026-12-10T10:20:06.204591+00:00",
+  "reviewed_main_commit": "9984d3dd85217926d563a87d01279752c6cac649",
+  "prior_published_B_commit": "b8bcc3a1e4b99f9f32bc84a5b1bcb0fb16530c26",
+  "source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "python_version": "3.12.16",
+  "mysql_version": "8.0.46",
+  "php_version": "8.5.12",
+  "owned_integration_run_id": "094986a9fa46",
+  "integration_tests": 72,
+  "integration_failures": 0,
+  "D_product_HTTP_tests": 10,
+  "E_reports_matched": 9,
+  "B_contract_regressions": 7,
+  "B_native_semantic_audit": "PASS",
+  "owned_test_ports_closed": [
+    3348,
+    8198,
+    8199,
+    8200
+  ],
+  "public_test_output_sha256": "6544a7d2f720ca86a13d9e3fffe74a8f4a68b3e7f479ad1e7badcc1405fb7533",
+  "diagram_PDFs": [
+    {
+      "file": "docs/member-b/01_LDM.pdf",
+      "pages": 4,
+      "sha256": "6a201a42a391369bafcfd3f9fc5a399d1a368d2641794e350e30ff20abf4eb76",
+      "bookmarks_and_source_pixels": "PASS",
+      "visual_pages_reviewed": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "file": "docs/member-b/02_PDM.pdf",
+      "pages": 3,
+      "sha256": "c1fd8cd408354fb5ee1644ed451eacaf1134e730fb440460f0041a898dd9ea3e",
+      "bookmarks_and_source_pixels": "PASS",
+      "visual_pages_reviewed": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "deterministic_diagram_export": "PASS",
+  "report_unchanged": true,
+  "python_syntax_and_local_markdown_links": "PASS",
+  "shared_sources_unchanged_against_latest_main": true,
+  "scope": "C/D automated integration and B model/export handoff. Prior 59-check modeling evidence remains dated. No optional checkout/payment or manual whole-app acceptance claimed."
+}

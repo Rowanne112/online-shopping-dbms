@@ -1,0 +1,122 @@
+{
+  "source": "sql/online_shopping.sql",
+  "source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "representation": "One native PNG export per page; native EMF and LDM/PDM are supplied separately.",
+  "label_scale": "One source pixel per PDF point; no diagram downscaling.",
+  "exports": [
+    {
+      "file": "docs/member-b/01_LDM.pdf",
+      "sha256": "6a201a42a391369bafcfd3f9fc5a399d1a368d2641794e350e30ff20abf4eb76",
+      "native_source": "models/member-b/normalization/OnlineShopping_3NF.ldm",
+      "native_sha256_lf": "a5214327e334e2a5ed42645c087a3c57993d547bd2dbf5ceb23a895ee53ed94d",
+      "pages": [
+        {
+          "page": 1,
+          "heading": "All entities and identifiers",
+          "source_png": "docs/member-b/diagrams/3nf-ldm-01.png",
+          "source_png_sha256": "42fd24a328af50d2b906bd513a67c2ce8de458f9d5054882d52a6fe66402bc1c",
+          "diagram_pixels": [
+            1434,
+            1168
+          ],
+          "page_points": [
+            1482,
+            1298
+          ]
+        },
+        {
+          "page": 2,
+          "heading": "Commerce detail",
+          "source_png": "docs/member-b/diagrams/3nf-ldm-02.png",
+          "source_png_sha256": "81d4a1a8735abd2f9b928164f6317021464a2d09f27c0550cb5583f7e2cd69ac",
+          "diagram_pixels": [
+            1048,
+            921
+          ],
+          "page_points": [
+            1096,
+            1051
+          ]
+        },
+        {
+          "page": 3,
+          "heading": "Users and catalog",
+          "source_png": "docs/member-b/diagrams/3nf-ldm-03.png",
+          "source_png_sha256": "c11fca2e9b5e9e4d2f25dc2c137a15167aa9a662780c8da1f8f01fc5575366f8",
+          "diagram_pixels": [
+            1010,
+            972
+          ],
+          "page_points": [
+            1058,
+            1102
+          ]
+        },
+        {
+          "page": 4,
+          "heading": "Required relationship types",
+          "source_png": "docs/member-b/diagrams/3nf-ldm-04.png",
+          "source_png_sha256": "f0bcfca22d90961270f72b64ddf2fc66c7b63b5ab05149fb9dcdd11d9720d513",
+          "diagram_pixels": [
+            677,
+            689
+          ],
+          "page_points": [
+            725,
+            819
+          ]
+        }
+      ]
+    },
+    {
+      "file": "docs/member-b/02_PDM.pdf",
+      "sha256": "c1fd8cd408354fb5ee1644ed451eacaf1134e730fb440460f0041a898dd9ea3e",
+      "native_source": "models/member-b/normalization/OnlineShopping_3NF.pdm",
+      "native_sha256_lf": "5197b93a292311b5d8b04399e57514e8f8f0695a3a4c587d8f27423dfc1983a9",
+      "pages": [
+        {
+          "page": 1,
+          "heading": "All tables and keys",
+          "source_png": "docs/member-b/diagrams/3nf-pdm-01.png",
+          "source_png_sha256": "8eaa87ded22966c3d7f93ada017a376143f36da59aaa6ec2e6f8b5cbdae05729",
+          "diagram_pixels": [
+            1038,
+            1172
+          ],
+          "page_points": [
+            1086,
+            1302
+          ]
+        },
+        {
+          "page": 2,
+          "heading": "Commerce detail",
+          "source_png": "docs/member-b/diagrams/3nf-pdm-02.png",
+          "source_png_sha256": "d060bc970891d1a717a1ddbf23af9db1e27e11b9f7ff3ca7f78d457bb296e522",
+          "diagram_pixels": [
+            1234,
+            862
+          ],
+          "page_points": [
+            1282,
+            992
+          ]
+        },
+        {
+          "page": 3,
+          "heading": "Users and catalog",
+          "source_png": "docs/member-b/diagrams/3nf-pdm-03.png",
+          "source_png_sha256": "c8b528e539e4bf57043674871cc703b93b34abe1e3142a1fc29bcd1e986d3432",
+          "diagram_pixels": [
+            933,
+            886
+          ],
+          "page_points": [
+            981,
+            1016
+          ]
+        }
+      ]
+    }
+  ]
+}

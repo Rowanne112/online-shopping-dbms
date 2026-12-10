@@ -2,13 +2,16 @@
 
 Use the selected **OnlineShopping_3NF.ldm / .pdm** pair for the final modeling submission. Member C integrated this contract through [PR #5](https://github.com/Rowanne112/online-shopping-dbms/pull/5); the current shared SQL has **11 tables, 64 columns and 14 foreign keys**. This 2026-12-08 synchronization updates B's trigger, tools, report and evidence to that implementation.
 
-The implementation reference for this update is [main e4d3e75](https://github.com/Rowanne112/online-shopping-dbms/commit/e4d3e7569c8595e3934dfae950358ffc94db9042). B's original [PR #3](https://github.com/Rowanne112/online-shopping-dbms/pull/3) and E's [PR #4](https://github.com/Rowanne112/online-shopping-dbms/pull/4) are merged. The older 67-column models are historical references; they are not the current database.
+The schema synchronization was validated against [main e4d3e75](https://github.com/Rowanne112/online-shopping-dbms/commit/e4d3e7569c8595e3934dfae950358ffc94db9042). The 2026-12-10 integration review includes [main 9984d3d](https://github.com/Rowanne112/online-shopping-dbms/commit/9984d3dd85217926d563a87d01279752c6cac649), which adds D's Product CRUD through [PR #8](https://github.com/Rowanne112/online-shopping-dbms/pull/8); the shared SQL is unchanged. B's original [PR #3](https://github.com/Rowanne112/online-shopping-dbms/pull/3) and E's [PR #4](https://github.com/Rowanne112/online-shopping-dbms/pull/4) are merged. The older 67-column models are historical references; they are not the current database.
+
+For exact file paths, standalone model PDFs, the nine query scripts and integration evidence, start with the [deliverable index](deliverables.md). Check existing paths before interpreting an old expected filename as a missing contribution.
 
 ## 1. Open the correct files
 
-| Purpose | Native files | Meaning |
+| Purpose | Files | Meaning |
 | --- | --- | --- |
 | **Current selected design** | [3NF LDM](../../models/member-b/normalization/OnlineShopping_3NF.ldm), [3NF PDM](../../models/member-b/normalization/OnlineShopping_3NF.pdm) | Matches the current [online_shopping.sql](../../sql/online_shopping.sql), including the approved byte-exact trigger. Use these files and the 3nf-* figures. |
+| Standalone diagram PDFs | [LDM, four views](01_LDM.pdf), [PDM, three views](02_PDM.pdf) | One native PNG export per page, with bookmarks and the editable source path. Native EMFs remain available for vector reuse. |
 | Historical comparison | [67-column LDM](../../models/member-b/OnlineShopping.ldm), [67-column PDM](../../models/member-b/OnlineShopping.pdm) | Records the former d10b6f0 schema. Checked only against its [frozen SQL](history/2026-12-03/online_shopping.sql). |
 
 | Property | Current 3NF | Historical reference |
@@ -42,7 +45,7 @@ This supplies B's course sections **2.1 LDM and 2.2 PDM, 20 points**. The origin
 | MySQL-oriented design | Seven workload indexes, FK-supporting indexes, byte-exact address trigger and recorded plans. |
 | English report contribution | [Word](database-design.docx), [PDF](database-design.pdf), [copyable text](report-section.md), dictionary, figures and primary-source research. |
 
-C owns the integrated SQL and authentication module. D owns the shopping workflow/Product CRUD and demonstration. E owns the nine SQL reports. A/group leader combines the report and final submission. This B synchronization preserves the shared SQL, authentication/UI and other members' sources.
+C owns the integrated SQL and authentication module. D owns Product CRUD and the presentation; that CRUD module is merged in PR #8. E owns the nine SQL reports. A/group leader combines the report and final submission. The course requires CRUD for one entity; a full checkout/payment workflow is an optional extension. This B synchronization preserves the shared SQL, authentication/UI and other members' sources.
 
 ## 3. Handoff inventory
 
@@ -52,6 +55,8 @@ models/member-b/OnlineShopping.ldm/.pdm                    Historical pair
 
 docs/member-b/
   README.md                    Detailed current handoff
+  deliverables.md              Exact paths and current integration status
+  01_LDM.pdf / 02_PDM.pdf      Standalone selected model diagrams
   C-integration.md             Completed integration and remaining team handoff
   database-design.docx/.pdf    Editable report and rendered PDF
   report-section.md           Copyable English report contribution
@@ -157,7 +162,7 @@ python tools/member_b/verify_models.py audit
 
 The model audit is read-only: it does not regenerate models, images or evidence. The seven contract regressions cover the current input, frozen history, idempotence, conversion equivalence, review-DDL round trip, trigger body and duplicate declarations. Those tests use temporary files under `.local/`.
 
-Current models are compared directly with sql/online_shopping.sql. Historical models are compared with the pinned archive; no network or old Git revision is needed to obtain that input. Native evidence uses SHA-256 after CRLF-to-LF normalization, and changed files with stale native records are rejected. Python -O is refused.
+Current models are compared directly with sql/online_shopping.sql. Historical models are compared with the pinned archive; no network or old Git revision is needed to obtain that input. Native evidence uses SHA-256 after CRLF-to-LF normalization, and changed files with stale native records are rejected. Python -O is refused. The standalone PDF [source/output record](evidence/diagram-pdfs.json) binds each page to its PNG and current native model.
 
 To refresh evidence deliberately after native validation:
 
@@ -166,6 +171,8 @@ python tools/member_b/verify_models.py audit --write-evidence
 ```
 
 Records: [native reopening](evidence/native-model-check.json), [semantic audit](evidence/model-audit.json), [document checks](evidence/delivery-validation.json) and [live MySQL checks](evidence/optimization/validation.json).
+
+The [2026-12-10 integration review](integration-review.md) records a separate 72-test run after including D's latest branch. It covers C's database/authentication suite and D's ten Product HTTP cases, including the unchanged E report comparison. It does not replace the dated 59-check modeling experiment or claim acceptance of optional checkout/payment features.
 
 ## 10. Repeat the live experiment
 
@@ -194,7 +201,15 @@ Opening the delivered files does not require rebuilding. Authoring intentionally
 ./tools/member_b/render_report.ps1
 ```
 
-The pipeline builds the historical pair from its frozen source and the selected pair from the current SQL, corrects native FK aliases/orientation, creates both LDMs, exports/trims figures, writes audit evidence and rebuilds supporting text/Word. Curated README/research/handoff notes are preserved. Render and inspect every final report page before delivery.
+The pipeline builds the historical pair from its frozen source and the selected pair from the current SQL, corrects native FK aliases/orientation, creates both LDMs, exports/trims figures, writes audit evidence, exports the two standalone diagram PDFs and rebuilds supporting text/Word. Curated README/research/handoff notes are preserved. Render and inspect every final report/PDF page before delivery.
+
+To regenerate only the standalone model PDFs after checking the native models and diagrams:
+
+```powershell
+python tools/member_b/export_diagram_pdfs.py
+```
+
+Each PDF keeps one diagram per page at its original pixel-to-point scale; large overview pages are intended for zooming. This does not rerun PowerDesigner or change the model files. The original PNG and EMF exports remain available.
 
 | Command | Mutation scope |
 | --- | --- |
@@ -202,13 +217,14 @@ The pipeline builds the historical pair from its frozen source and the selected 
 | audit --write-evidence | Writes audit JSON. |
 | schema_sql.py | Regenerates review DDL and current/historical probe files. |
 | build_handoff.py | Regenerates report/dictionary/matrix; requires source-matched successful MySQL evidence. |
+| export_diagram_pdfs.py | Writes the two selected diagram PDFs and their source/output hash record. |
 | finalize_models.ps1 -ExportOnly -ModelsOnly | Saves/reopens native models and refreshes fingerprints without re-exporting unchanged diagrams. |
 | repair / relink / beautify / selected_ldm / pad / trim | Authoring operations on B models/images. |
 | verify_optimization.py | Mutates only a newly initialized owned MySQL instance; writes successful evidence after cleanup. |
 
 ## 12. Team handoff and troubleshooting
 
-C's schema integration is complete. D must implement checkout/complaint authorization, address replacement and stock/payment transactions against that contract. E's merged reports already use the Address ownership path and passed the comparison. A/group leader should use the selected models, current 64-field dictionary and updated English report. See [completed integration/handoff](C-integration.md).
+C's schema integration and D's Product CRUD are integrated. If the team adds optional checkout/complaint features, their authorization, address replacement and stock/payment transactions must follow the selected contract. E's merged reports already use the Address ownership path and passed the comparison. A/group leader should use the selected models, current 64-field dictionary and English contribution in the combined submission. See [completed integration/handoff](C-integration.md).
 
 | Symptom | Action |
 | --- | --- |
@@ -221,4 +237,4 @@ C's schema integration is complete. D must implement checkout/complaint authoriz
 | MySQL 5.0 shown by PowerDesigner | Installed template label; use actual engine evidence and the current SQL. |
 | Extra attributes after LDM generation | Run the repair/relink authoring pipeline before publishing. |
 
-This verifies B's models and review SQL. It does not claim a production speedup, a full application acceptance run, a shared retained-data migration or completion of D/A's remaining work.
+The model experiment verifies B's models and review SQL; the dated integration review separately verifies the merged C/D functionality. Neither claims a production speedup, a retained-data migration, acceptance of optional checkout/payment features or completion of the combined report/presentation.

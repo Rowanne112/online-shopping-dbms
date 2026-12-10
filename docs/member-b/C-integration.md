@@ -2,6 +2,8 @@
 
 Member C completed [PR #5](https://github.com/Rowanne112/online-shopping-dbms/pull/5). The current sql/online_shopping.sql implements the selected 11-table, 64-column, 14-FK contract. B's 2026-12-08 synchronization matches its byte-exact address trigger and updates the tools/report. The original pre-integration task list is preserved as [dated history](history/2026-12-07/C-integration-plan.md).
 
+The 2026-12-10 review includes D's Product CRUD, merged through [PR #8](https://github.com/Rowanne112/online-shopping-dbms/pull/8). See the [current integration review](integration-review.md) and [exact deliverable paths](deliverables.md). The course requires CRUD for one entity; complete checkout/payment processing is an optional extension.
+
 ## Authoritative files
 
 - [Current SQL](../../sql/online_shopping.sql) is the fresh-install script, including fixtures.
@@ -29,7 +31,7 @@ B's current [59-check run](evidence/optimization/validation.json) compares C's l
 | --- | --- |
 | B | Maintain current native models, source-driven audit and matching report/figures. |
 | C | Maintain integrated SQL/authentication and its acceptance evidence; no additional C code change is requested by this B synchronization. |
-| D | Validate authenticated address/complaint ownership, create replacement addresses, preserve line prices, handle stock/payment transitions transactionally and adapt legacy shopping routes. |
+| D | Product CRUD is merged; finalize the presentation and demonstration. If optional checkout/complaint features are added, validate ownership, use replacement addresses, preserve line prices and handle stock/payment transitions transactionally. |
 | E | Use the integrated ownership joins; the merged nine reports already passed the comparison. |
 | A / group leader | Use the selected 3NF figures/report, combine team materials and verify the whole application before final submission. |
 

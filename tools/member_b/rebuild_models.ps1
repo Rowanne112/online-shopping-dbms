@@ -23,6 +23,7 @@ try {
     Invoke-BPython -Arguments @('tools/member_b/verify_models.py','trim')
     Invoke-BPython -Arguments @('tools/member_b/schema_sql.py')
     Invoke-BPython -Arguments @('tools/member_b/verify_models.py','audit','--write-evidence')
+    Invoke-BPython -Arguments @('tools/member_b/export_diagram_pdfs.py')
     Invoke-BPython -Arguments @('tools/member_b/build_handoff.py')
     Write-Host 'B model/report authoring completed. Render and inspect the final DOCX before delivery.'
 } finally {
