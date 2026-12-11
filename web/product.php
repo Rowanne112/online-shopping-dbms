@@ -10,16 +10,8 @@ if (!in_array($action, ['list', 'add', 'edit', 'delete'], true)) {
 }
 
 $errors = [];
-$notice = '';
-$noticeMap = [
-    'created' => 'Product created successfully.',
-    'updated' => 'Product updated successfully.',
-    'deleted' => 'Product deleted successfully.',
-];
-$flash = input_string($_GET, 'notice');
-if (isset($noticeMap[$flash])) {
-    $notice = $noticeMap[$flash];
-}
+$notice = input_string($_SESSION, 'product_notice');
+unset($_SESSION['product_notice']);
 
 $editRow = null;
 $fields = product_read_fields($_POST);
@@ -34,7 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$errors) {
             $result = product_create($conn, (int)$currentUser['user_id'], $fields);
             if ($result['ok']) {
-                header('Location: product.php?action=list&notice=created', true, 303);
+                $_SESSION['product_notice'] = 'Product created successfully.';
+                header('Location: product.php?action=list', true, 303);
                 exit;
             }
             $errors[] = $result['error'];
@@ -57,7 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$errors) {
                 $result = product_update($conn, $productId, $fields);
                 if ($result['ok']) {
-                    header('Location: product.php?action=list&notice=updated', true, 303);
+                    $_SESSION['product_notice'] = 'Product updated successfully.';
+                    header('Location: product.php?action=list', true, 303);
                     exit;
                 }
                 $errors[] = $result['error'];
@@ -65,24 +59,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'delete') {
         $productId = (int)input_string($_POST, 'product_id');
-        $target = product_get($conn, $productId);
-        if ($target === null) {
-            $errors[] = 'Product not found.';
-        } elseif (!product_can_manage($currentUser, $target)) {
-            $errors[] = 'Permission denied: only the seller or an administrator can delete this product.';
-        } else {
-            $blocked = product_delete_block_message(product_references($conn, $productId));
-            if ($blocked !== null) {
-                $errors[] = $blocked;
-            } else {
-                $result = product_delete($conn, $productId);
-                if ($result['ok']) {
-                    header('Location: product.php?action=list&notice=deleted', true, 303);
-                    exit;
-                }
-                $errors[] = $result['error'];
-            }
+        $result = product_try_delete($conn, $currentUser, $productId);
+        if ($result['ok']) {
+            $_SESSION['product_notice'] = 'Product deleted successfully.';
+            header('Location: product.php?action=list', true, 303);
+            exit;
         }
+        $errors[] = $result['error'];
         $action = 'list';
     }
 }
@@ -123,7 +106,14 @@ $categoryId = (int)input_string($_GET, 'category_id');
 $scope = ($isAdmin && input_string($_GET, 'scope') === 'all') ? 'all' : 'active';
 $items = [];
 if ($action === 'list') {
-    $result = product_list($conn, $keyword, $categoryId, $scope === 'all');
+    $result = product_list(
+        $conn,
+        $keyword,
+        $categoryId,
+        $scope === 'all',
+        (int)$currentUser['user_id'],
+        $isAdmin
+    );
     while ($row = $result->fetch_assoc()) {
         $items[] = $row;
     }

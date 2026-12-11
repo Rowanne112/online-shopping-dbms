@@ -224,3 +224,63 @@ class ProductHttpTests(unittest.TestCase):
         self.assertNotIn('Fatal error', html)
         self.assertNotIn('sqlstate', html.lower())
         self.assertIn('Product management', html)
+
+    def test_seller_list_includes_own_unlisted_but_not_others(self):
+        self.login('user1', 'u1pass123')
+        self.create_product()
+        product_id = self.product_id()
+        payload = self.fields('product.php?action=edit&id=' + str(product_id), {
+            'product_id': str(product_id),
+            'status': '0',
+        })
+        _, _, html, _ = self.browser.request(
+            'product.php?action=edit&id=' + str(product_id), data=payload)
+        self.assertIn('Product updated successfully.', html)
+
+        _, _, html, _ = self.browser.request('product.php?action=list')
+        self.assertIn(self.title, html)
+        self.assertIn('Unlisted', html)
+        self.assertNotIn('Skipping Rope', html)
+
+        other = Browser()
+        other.login('user2', 'u1pass123')
+        _, _, html, _ = other.request('product.php?action=list')
+        self.assertNotIn(self.title, html)
+
+    def test_edit_of_missing_product_is_not_reported_as_updated(self):
+        self.login()
+        payload = self.fields('product.php?action=list', {
+            'product_id': '99999',
+            'title': self.title,
+        })
+        _, _, html, _ = self.browser.request('product.php?action=edit&id=99999', data=payload)
+        self.assertNotIn('Product updated successfully.', html)
+        self.assertIn('Product not found.', html)
+
+    def test_notice_query_string_does_not_fake_success(self):
+        self.login()
+        _, _, html, _ = self.browser.request('product.php?action=list&notice=created')
+        self.assertNotIn('Product created successfully.', html)
+
+    def test_percent_in_search_is_literal_not_a_wildcard(self):
+        self.login()
+        _, _, html, _ = self.browser.request(
+            'product.php?action=list&q=' + urllib.parse.quote('%'))
+        self.assertEqual(html.count('Wireless Mouse'), 0)
+        self.assertIn('Product management', html)
+
+    def test_delete_blocked_when_only_cart_references_the_product(self):
+        self.login('user1', 'u1pass123')
+        self.create_product()
+        product_id = self.product_id()
+        query('INSERT INTO cart(user_id,product_id,quantity) VALUES(3,' + str(product_id) + ',1)')
+        token = self.browser.csrf('product.php?action=list')
+        _, _, html, _ = self.browser.request('product.php?action=delete', data={
+            'csrf_token': token,
+            'product_id': str(product_id),
+        })
+        self.assertIn('Cannot delete this product', html)
+        self.assertIn('cart', html)
+        self.assertNotIn('SQLSTATE', html)
+        count, _ = query("SELECT COUNT(*) FROM product WHERE product_id=" + str(product_id))
+        self.assertEqual(count, '1')
