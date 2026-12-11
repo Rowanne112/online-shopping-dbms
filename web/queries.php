@@ -54,14 +54,13 @@ try {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape_html($title) ?> | Shopping queries</title>
+    <link rel="stylesheet" href="assets/bootstrap.min.css">
     <link rel="stylesheet" href="assets/auth.css">
+    <link rel="stylesheet" href="assets/app.css">
     <link rel="stylesheet" href="assets/queries.css">
 </head>
 <body>
-<header class="site-header">
-    <a class="brand" href="account.php"><span class="brand-symbol" aria-hidden="true">S</span>Online Shopping Platform</a>
-    <a href="account.php">Your account</a>
-</header>
+<?php $navCurrent = 'queries'; require __DIR__ . '/includes/app_nav.php'; ?>
 <div class="query-layout">
     <nav class="query-nav" aria-label="Shopping queries">
         <h2>Query index</h2>

@@ -1,0 +1,102 @@
+/* Signed-in chrome shared by account, product, queries and logout. */
+html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+.header-actions a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+}
+.header-actions a:hover,
+.header-actions a:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.header-actions a[aria-current="page"] {
+    color: var(--accent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+.header-actions .btn {
+    min-height: 40px;
+}
+
+.shortcut-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 8px 0 28px;
+}
+.shortcut-card {
+    display: block;
+    background: white;
+    border: 1px solid #e0e6ef;
+    border-radius: 16px;
+    padding: 22px 24px;
+    text-decoration: none;
+    color: var(--ink);
+    box-shadow: 0 18px 60px #17325708;
+    transition-property: border-color, box-shadow, transform;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+}
+.shortcut-card:hover,
+.shortcut-card:focus-visible {
+    border-color: #c5d4f5;
+    box-shadow: 0 18px 50px #245cda14;
+}
+.shortcut-card:active { transform: scale(0.99); }
+.shortcut-card h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.3px;
+}
+.shortcut-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+
+.account-layout h1,
+.product-heading h1,
+#report h1,
+.logout-layout h1 {
+    text-wrap: balance;
+}
+
+.form-control:focus-visible,
+.btn:focus-visible,
+.header-actions a:focus-visible,
+.shortcut-card:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px #245cda20;
+}
+
+@media (max-width: 767px) {
+    .header-actions { gap: 10px; }
+    .header-actions a { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shortcut-card,
+    .btn,
+    .form-control {
+        transition: none;
+    }
+    .shortcut-card:active { transform: none; }
+}
