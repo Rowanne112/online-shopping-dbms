@@ -1,0 +1,12 @@
+test_current_normalization_is_idempotent_and_nonmutating (test_schema_contract.SchemaContractTests.test_current_normalization_is_idempotent_and_nonmutating) ... ok
+test_default_input_is_integrated_3nf (test_schema_contract.SchemaContractTests.test_default_input_is_integrated_3nf) ... ok
+test_duplicate_names_are_rejected_even_when_counts_match (test_schema_contract.SchemaContractTests.test_duplicate_names_are_rejected_even_when_counts_match) ... ok
+test_legacy_input_is_frozen_and_explicit (test_schema_contract.SchemaContractTests.test_legacy_input_is_frozen_and_explicit) ... ok
+test_legacy_transformation_matches_independent_current_sql (test_schema_contract.SchemaContractTests.test_legacy_transformation_matches_independent_current_sql) ... ok
+test_review_ddl_round_trips_the_current_contract (test_schema_contract.SchemaContractTests.test_review_ddl_round_trips_the_current_contract) ... ok
+test_trigger_factory_matches_authoritative_c_definition (test_schema_contract.SchemaContractTests.test_trigger_factory_matches_authoritative_c_definition) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.130s
+
+OK

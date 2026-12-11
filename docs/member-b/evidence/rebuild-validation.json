@@ -1,0 +1,11 @@
+{
+  "result": "PASS",
+  "isolated_full_rebuild": "PASS",
+  "current_source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "selected_contract": "11 tables / 64 columns / 14 FKs / byte-exact trigger",
+  "historical_contract": "11 tables / 67 columns / 16 FKs; frozen source",
+  "curated_handoff_documents_preserved": true,
+  "native_export_views": 14,
+  "report_generated": true,
+  "scope": "Authoring pipeline exercised on an isolated checkout. The delivered main-checkout Word/PDF was separately rendered and visually reviewed."
+}

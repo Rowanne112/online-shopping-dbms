@@ -1,8 +1,11 @@
 {
   "result": "PASS",
-  "tested_utc": "2026-12-07T10:27:29.858447+00:00",
+  "tested_utc": "2026-12-08T02:36:03.297713+00:00",
   "mysql_version": "8.0.46",
-  "source_sha256": "530a8839b0c678a36b62c36147b537a358d962b39ab93313a1d845cc9b6880f5",
+  "source": "sql/online_shopping.sql",
+  "source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "historical_source": "docs/member-b/history/2026-12-03/online_shopping.sql",
+  "historical_sha256_lf": "f3186c48465cf9c8350066a1fe46725741168d4ee9de934e67b638a483e33955",
   "fixture_rows_per_table": {
     "user": 12,
     "category": 10,
@@ -24,6 +27,78 @@
     },
     {
       "name": "Oracle MySQL 8.0.31+ contract",
+      "result": "PASS"
+    },
+    {
+      "name": "review columns match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review keys match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review FK actions match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review CHECKs match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review indexes match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review views match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review triggers match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy user",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy category",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy product",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy address",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy order",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy order_item",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy payment",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy favorite",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy cart",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy complaint",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy notice",
       "result": "PASS"
     },
     {
@@ -79,6 +154,34 @@
       "result": "PASS"
     },
     {
+      "name": "byte-exact trailing space rejected in recipient",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in phone",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in region",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in street",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in postal_code",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact recipient case change rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact recipient accent change rejected",
+      "result": "PASS"
+    },
+    {
       "name": "referenced address deletion remains blocked by FK",
       "result": "PASS"
     },
@@ -107,6 +210,46 @@
       "result": "PASS"
     },
     {
+      "name": "E 01_restock.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 02_category_directory.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 03_category_sales.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 04_payment_timing.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 05_large_orders.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 06_alternatives.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 07_shopping_sets.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 08_receipt_lines.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 09_category_buyers.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "all E headers, rows and ordering match published TSV",
+      "result": "PASS"
+    },
+    {
       "name": "seven baseline plans plus normalized join plan captured",
       "result": "PASS"
     },
@@ -115,12 +258,24 @@
       "result": "PASS"
     }
   ],
-  "passed": 24,
+  "passed": 59,
   "normalized_explicit_indexes": 7,
   "normalized_triggers": 1,
   "plan_count": 8,
   "performance_scope": "Small course fixtures; plans/constraint behavior only. No production speedup or concurrency benchmark claimed.",
-  "ownership": "A new owned data directory and server UUID were verified before importing or mutating.",
-  "elapsed_seconds": 17.281,
+  "ownership": "New owned data directory/server UUID verified; Windows uses --no-monitor and cleanup stops only the owned process handle.",
+  "fixture_comparison": "137 rows; omitted CURRENT_TIMESTAMP defaults are generated per import and excluded from cross-import value comparison.",
+  "review_inventory": {
+    "tables": 11,
+    "columns": 64,
+    "foreign_keys": 14,
+    "unique_keys": 7,
+    "checks": 12,
+    "indexes": 7,
+    "views": 2,
+    "triggers": 1
+  },
+  "E_reports_matched": 9,
+  "elapsed_seconds": 19.079,
   "owned_server_stopped": true
 }

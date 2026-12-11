@@ -5,7 +5,7 @@ import time
 import uuid
 from pathlib import Path
 from lxml import etree as E
-from build_models import ROOT, NS, parse_schema
+from build_models import ROOT, NS, parse_legacy_schema
 
 
 def main():
@@ -35,7 +35,7 @@ def main():
         coll = E.SubElement(parent, '{collection}' + collection)
         E.SubElement(coll, '{object}' + kind, Ref=target.get('Id'))
 
-    schema = parse_schema()
+    schema = parse_legacy_schema()
     entities = {e.findtext('a:Code', namespaces=NS): e for e in model.findall('c:Entities/o:Entity', NS)}
     attrs = {(name, a.findtext('a:Code', namespaces=NS)): a for name, e in entities.items() for a in e.findall('c:Attributes/o:EntityAttribute', NS)}
     identifiers = {}

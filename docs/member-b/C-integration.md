@@ -1,100 +1,38 @@
-# Member C integration checklist: selected 3NF design
+# Completed 3NF integration and team handoff
 
-Decision: on 2026-12-07, Member B selected the optimized 3NF model for the modeling handoff. This is the target contract for C/D/E. The shared `sql/online_shopping.sql` still implements the earlier schema until C's follow-up integration. This PR supplies B's models, documentation and review DDL; it does not claim an applied database migration.
+Member C completed [PR #5](https://github.com/Rowanne112/online-shopping-dbms/pull/5). The current sql/online_shopping.sql implements the selected 11-table, 64-column, 14-FK contract. B's 2026-12-08 synchronization matches its byte-exact address trigger and updates the tools/report. The original pre-integration task list is preserved as [dated history](history/2026-12-07/C-integration-plan.md).
 
-Start with the [selected LDM](../../models/member-b/normalization/OnlineShopping_3NF.ldm), [selected PDM](../../models/member-b/normalization/OnlineShopping_3NF.pdm), [selected dictionary](data-dictionary.md) and [review DDL](sql/normalized_schema_review.sql). The review DDL creates a new `member_b_normalized_review` database, without fixtures. It is a structural reference for C's script, not an ALTER migration or a replacement for C's complete deliverable.
+The 2026-12-10 review includes D's Product CRUD, merged through [PR #8](https://github.com/Rowanne112/online-shopping-dbms/pull/8). See the [current integration review](integration-review.md) and [exact deliverable paths](deliverables.md). The course requires CRUD for one entity; complete checkout/payment processing is an optional extension.
 
-## 1. Exact schema changes
+## Authoritative files
 
-| Item | Current shared SQL | Selected contract |
-| --- | --- | --- |
-| Order buyer | `order.buyer_id` stored alongside address_id | Remove buyer_id; derive it from `order.address_id -> address.user_id`. |
-| Complaint order | `complaint.order_id` | Remove; derive it from `complaint.order_item_id -> order_item.order_id`. |
-| Complaint author | `complaint.complainant_id` | Remove; derive the buyer through Order Item -> Order -> Address. Only an order's buyer may submit a complaint. |
-| Address ownership FK | `fk_order_address_owner(address_id,buyer_id)` plus `fk_order_buyer(buyer_id)` | Replace both with `fk_order_address(address_id) -> address(address_id)`, RESTRICT. |
-| Complaint FKs | `fk_complaint_line(order_item_id,order_id)` and `fk_complaint_buyer(order_id,complainant_id)` | Replace both with `fk_complaint_order_item(order_item_id) -> order_item(order_item_id)`, RESTRICT. |
-| Redundant UNIQUE constraints | uq_address_owner, uq_order_buyer, uq_order_item_parent | Remove these three composite superkeys after replacing their dependent FKs. All primary keys remain. |
-| Buyer-history index | idx_order_buyer_time(buyer_id,order_time) | Replace with idx_order_address_time(address_id,order_time); use the FK-supporting Address.user_id index for the join. |
-| Address history | Application-only preservation rule | Add the exact `trg_address_immutable` BEFORE UPDATE trigger from the selected PDM/review DDL. |
-| Order summary view | Reads o.buyer_id | Join Address and expose a.user_id AS buyer_id, retaining the view's buyer_id output name. |
+- [Current SQL](../../sql/online_shopping.sql) is the fresh-install script, including fixtures.
+- [Selected LDM](../../models/member-b/normalization/OnlineShopping_3NF.ldm), [selected PDM](../../models/member-b/normalization/OnlineShopping_3NF.pdm) and [dictionary](data-dictionary.md) describe that implementation.
+- [Review DDL](sql/normalized_schema_review.sql) creates a new scratch copy without fixtures. It is not an ALTER migration.
+- The older 67-column pair is checked against [frozen historical SQL](history/2026-12-03/online_shopping.sql), not against the current script.
 
-The resulting inventory is **11 tables, 64 columns, 14 FKs, 11 PKs, 7 additional UNIQUE constraints, 12 CHECK expressions, 7 explicit workload indexes, 2 views and 1 trigger**. The baseline is 67 columns, 16 FKs and 10 additional UNIQUE constraints. Automatic FK-supporting indexes are not included in the explicit workload-index count.
+## Implemented changes
 
-Keep `UNIQUE(order_id,product_id)` on Order Item and `UNIQUE(payment.order_id)`. Preserve all existing mandatory values, types, defaults, twelve CHECK expressions and remaining FK actions. Do not add another idx_address_user merely to duplicate an adequate supporting index. The Product browse view does not change.
+Order.buyer_id, Complaint.order_id and Complaint.complainant_id are removed. Order ownership follows Address.user_id; complaint ownership follows Order Item -> Order -> Address. Four former ownership FKs were replaced by two FKs, three redundant composite superkeys were removed, and idx_order_address_time replaced the former buyer/time index. The summary view retains buyer_id as a derived output.
 
-## 2. Shared script, fixtures and existing data
+The inventory is 11 tables, 64 columns, 14 FKs, 11 PKs, 7 additional UNIQUE constraints, 12 CHECK expressions, 7 explicit workload indexes, 2 views and 1 trigger. User/authentication field contracts are unchanged. C's dated acceptance record covers its own integrated run; B does not re-label that result as a new authentication run.
 
-In `sql/online_shopping.sql`, update the table definitions, ALTER constraints, index declarations and v_order_summary. Use the review DDL's exact definitions and keep the deployed database name `online_shopping` in C's complete script.
+## Address correction synchronized by B
 
-Update the INSERT column lists and matching values:
+C found that the original B trigger accepted case/accent/PAD SPACE variants under utf8mb4_unicode_ci. The approved correction casts both operands AS BINARY for recipient, phone, region, street and postal_code. B's factory, selected native PDM and review DDL now contain that same body. See [the correction record](../member-c/trigger-correction.md).
 
-- `INSERT INTO order(...)`: remove buyer_id and its corresponding value from each row.
-- `INSERT INTO complaint(...)`: remove order_id and complainant_id and their corresponding values.
-- Keep every existing record and primary-key relationship. No other fixture column is removed.
+All address values/ownership are immutable on UPDATE. Insert a replacement row for an edit; a no-op update succeeds. FKs restrict deletion of referenced rows. Checkout and complaint actions still require request-level ownership checks in D's application.
 
-The isolated reconstruction preserved **137 rows across all eleven tables**. For a fresh course demo database, C can regenerate and import the complete script with projected fixtures. If retaining an existing database, make a backup and validate the old ownership paths before writing a separate migration. Drop dependent FKs before dropping their supporting superkeys/columns, replace the history index, refresh the view, and establish the address rule before enabling application writes.
+## Current verification and responsibilities
 
-These read-only checks run against the **old** schema; both counts must be zero before removing the redundant copies:
+B's current [59-check run](evidence/optimization/validation.json) compares C's live metadata with generated review SQL, preserves 137 rows, checks ownership/constraints and byte-exact updates, and matches E's nine reports against the committed TSV. Fresh imports independently evaluate omitted timestamp defaults; those generated times are excluded from cross-import value comparison. The owned server is stopped and its port checked.
 
-```sql
-SELECT COUNT(*) AS inconsistent_order_buyers
-FROM `order` o
-LEFT JOIN address a ON a.address_id=o.address_id
-WHERE a.address_id IS NULL OR a.user_id<>o.buyer_id;
-
-SELECT COUNT(*) AS inconsistent_complaints
-FROM complaint c
-LEFT JOIN order_item oi ON oi.order_item_id=c.order_item_id
-LEFT JOIN `order` o ON o.order_id=oi.order_id
-LEFT JOIN address a ON a.address_id=o.address_id
-WHERE oi.order_item_id IS NULL OR o.order_id IS NULL
-   OR a.address_id IS NULL OR c.order_id<>oi.order_id
-   OR c.complainant_id<>a.user_id;
-```
-
-## 3. Required history and authorization behavior
-
-All Address values and its owner are immutable on UPDATE, even for an unused address. Insert a replacement row for an edit; existing orders continue to reference the old row. A no-op UPDATE succeeds. FKs prevent deletion of a referenced address; an unused address may be deleted.
-
-Removing buyer_id does **not** let the database authenticate a checkout request. D must verify that the chosen Address belongs to the current authenticated user. Similarly, complaint authorization follows the line's order to its address owner before insertion. These request-level checks cannot be replaced by a FK to any existing address/line.
-
-For customer history and authorization, use the selected path, for example:
-
-```sql
-SELECT o.order_id,a.user_id AS buyer_id,o.status,o.order_time
-FROM `order` o
-JOIN address a ON a.address_id=o.address_id
-WHERE a.user_id=?
-ORDER BY o.order_time DESC,o.order_id DESC;
-```
-
-The user table, password hashes, role/status fields and registration/login/logout field contracts do not change. C should rerun their existing authentication checks after database integration; no authentication rewrite is implied by this schema decision.
-
-## 4. C's tests and documentation to update
-
-| File / material | Required work |
+| Owner | Remaining handoff |
 | --- | --- |
-| tests/database_test.py | Replace INSERTs using removed columns; update direct buyer joins; replace obsolete composite-ownership-negative probes with selected FK/reconstruction tests. Keep payment optionality, totals, quantity/price rules and fixture-count checks. |
-| tests/fixture_queries.py | Adapt aggregate_group_order, multi_table_join and division to join Address for buyer identity. Keep their meanings and deterministic results. These remain C's probes, not E's submitted query demo. |
-| Database metadata assertions / snapshots | Record 64 columns, 14 FKs, 7 additional UNIQUE constraints and the one trigger; retain eleven tables and twelve CHECKs. |
-| docs/member-c/schema.md and normalization.md | Publish the selected field contract/dependency paths; replace the old Order/Complaint normalization-exception explanation with the adopted design and immutable-address rule. |
-| C's acceptance results/screenshots/report text | Recreate from the integrated schema and label the new run. The old 54-test result describes the old schema, not automatic acceptance of the new one. |
-| Root README | Coordinate the selected schema/counts and setup with the group leader. |
+| B | Maintain current native models, source-driven audit and matching report/figures. |
+| C | Maintain integrated SQL/authentication and its acceptance evidence; no additional C code change is requested by this B synchronization. |
+| D | Product CRUD is merged; finalize the presentation and demonstration. If optional checkout/complaint features are added, validate ownership, use replacement addresses, preserve line prices and handle stock/payment transitions transactionally. |
+| E | Use the integrated ownership joins; the merged nine reports already passed the comparison. |
+| A / group leader | Use the selected 3NF figures/report, combine team materials and verify the whole application before final submission. |
 
-Add or preserve checks for:
-
-- All eleven tables/137 fixture rows survive, with no buyer/complaint reconstruction mismatch.
-- Changes to Address.user_id or shipping values fail; no-op updates and inserted replacement addresses succeed.
-- Referenced address deletion and orphan order/complaint references fail.
-- Successful payments require their reference/time; only one payment row is permitted per order; an unpaid order can exist.
-- Product price, line quantity, mandatory values and all existing row CHECKs remain enforced.
-- v_order_summary retains the buyer_id read projection and line-derived totals.
-
-B's [24-check isolated run](evidence/optimization/validation.json) validates the selected schema/fixtures and eight plans. It does not replace C's integrated authentication regression, D's transaction/authorization checks or E's query demonstration.
-
-## 5. Integration order
-
-1. Review/merge the B design PR and use the selected 3NF pair as the target contract.
-2. C updates the shared SQL, projected fixtures, fixture probes and schema documentation in a follow-up branch; imports and reruns their acceptance checks.
-3. D/E use the selected ownership joins and field lists for ongoing work. D implements request-level ownership checks and address replacement; E writes the graded nine-query demonstration against that same schema.
-4. A/group leader use the selected model figures and report, then verify the combined system before final submission.
+Retained-data installations require a backup and coordinated migration. This B authoring/verification work creates only owned scratch databases and does not reset any shared database.

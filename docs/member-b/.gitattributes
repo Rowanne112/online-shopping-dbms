@@ -1,0 +1,2 @@
+# Preserve PDF stream bytes and cross-reference offsets on every checkout.
+*.pdf binary

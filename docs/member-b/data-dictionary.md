@@ -1,6 +1,6 @@
 # Selected 3NF data dictionary
 
-This is the adopted Member B target: 11 tables, 64 columns and 14 FKs. It follows [the selected review DDL](sql/normalized_schema_review.sql), obtained from the current team SQL by the documented normalization transformation. Member C must integrate it; the unchanged shared SQL is a pre-integration reference. PK = primary key; UQ = UNIQUE.
+This is the integrated team contract: 11 tables, 64 columns and 14 FKs. It follows [the selected review DDL](sql/normalized_schema_review.sql), parsed directly from [the current team SQL](../../sql/online_shopping.sql). The 67-column input is archived separately and is never used as the current schema. PK = primary key; UQ = UNIQUE.
 
 ## user
 

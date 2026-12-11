@@ -1,6 +1,6 @@
 # Selected 3NF relationship contract
 
-These cardinalities describe the selected 3NF design, pending Member C integration. `0..N` means zero or many; `1` means exactly one. An FK does not require a parent to already have a child.
+These cardinalities describe the integrated selected 3NF design in the current team SQL. `0..N` means zero or many; `1` means exactly one. An FK does not require a parent to already have a child.
 
 | Parent -> child | Participation | Physical constraint |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ These cardinalities describe the selected 3NF design, pending Member C integrati
 | user → product | 0..N children; 1 parent | fk_product_seller |
 | category → product | 0..N children; 1 parent | fk_product_category |
 | user → address | 0..N children; 1 parent | fk_address_user |
+| address → order | 0..N children; 1 parent | fk_order_address |
 | order → order_item | 0..N children; 1 parent | fk_order_item_order |
 | product → order_item | 0..N children; 1 parent | fk_order_item_product |
 | order → payment | 0..1 children; 1 parent | fk_payment_order |
@@ -15,9 +16,8 @@ These cardinalities describe the selected 3NF design, pending Member C integrati
 | product → favorite | 0..N children; 1 parent | fk_favorite_product |
 | user → cart | 0..N children; 1 parent | fk_cart_user |
 | product → cart | 0..N children; 1 parent | fk_cart_product |
-| user → notice | 0..N children; 1 parent | fk_notice_publisher |
-| address → order | 0..N children; 1 parent | fk_order_address |
 | order_item → complaint | 0..N children; 1 parent | fk_complaint_order_item |
+| user → notice | 0..N children; 1 parent | fk_notice_publisher |
 
 ## Four required relationship types
 

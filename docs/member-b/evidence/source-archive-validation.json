@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "source_zip_without_git": "PASS",
+  "read_only_audit": "PASS",
+  "stale_native_evidence_rejected": "PASS",
+  "restored_after_probe": true,
+  "current_source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "selected_columns": 64,
+  "selected_foreign_keys": 14
+}

@@ -1,9 +1,11 @@
 {
   "source": "sql/online_shopping.sql",
-  "source_sha256": "530a8839b0c678a36b62c36147b537a358d962b39ab93313a1d845cc9b6880f5",
-  "base_commit": "d10b6f0d9c2c1be00f149cd8e34d3d0c5e8501c2",
+  "source_sha256": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "base_commit": "e4d3e7569c8595e3934dfae950358ffc94db9042",
   "powerdesigner": "16.7.1.6488",
-  "implemented_pdm": {
+  "historical_source": "docs/member-b/history/2026-12-03/online_shopping.sql",
+  "historical_sha256_lf": "f3186c48465cf9c8350066a1fe46725741168d4ee9de934e67b638a483e33955",
+  "historical_reference_pdm": {
     "file": "models/member-b/OnlineShopping.pdm",
     "tables": 11,
     "columns": 67,
@@ -15,7 +17,7 @@
     "triggers": 0,
     "result": "PASS"
   },
-  "ldm": {
+  "historical_reference_ldm": {
     "entities": 11,
     "attributes": 67,
     "resolved_relationships": 16,
