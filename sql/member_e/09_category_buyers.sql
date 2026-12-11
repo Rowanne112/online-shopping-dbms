@@ -1,25 +1,13 @@
-WITH required_products AS (
-    SELECT p.product_id
-    FROM product AS p
-    JOIN category AS c ON c.category_id = p.category_id
-    WHERE c.name = 'Accessories'
-), purchases AS (
-    SELECT a.user_id, line.product_id
-    FROM address AS a
-    JOIN `order` AS o ON o.address_id = a.address_id
-    JOIN order_item AS line ON line.order_id = o.order_id
-    WHERE o.status IN (1, 2)
-)
-SELECT buyer.user_id, buyer.username
-FROM `user` AS buyer
-WHERE buyer.role = 'user'
-  AND EXISTS (SELECT 1 FROM required_products)
-  AND NOT EXISTS (
-      SELECT 1 FROM required_products AS required_product
-      WHERE NOT EXISTS (
-          SELECT 1 FROM purchases
-          WHERE purchases.user_id = buyer.user_id
-            AND purchases.product_id = required_product.product_id
-      )
+SELECT u.user_id, u.username FROM (
+  SELECT a.user_id
+  FROM category c JOIN product p ON p.category_id = c.category_id
+  JOIN order_item oi ON oi.product_id = p.product_id
+  JOIN `order` o ON o.order_id = oi.order_id AND o.status IN (1, 2)
+  JOIN address a ON a.address_id = o.address_id
+  WHERE c.name = 'Accessories' GROUP BY a.user_id
+  HAVING COUNT(DISTINCT oi.product_id) = (
+    SELECT COUNT(*) FROM product rp
+    JOIN category rc ON rc.category_id = rp.category_id WHERE rc.name = 'Accessories'
   )
-ORDER BY buyer.user_id;
+) b JOIN `user` u ON u.user_id = b.user_id AND u.role = 'user'
+ORDER BY u.user_id;
