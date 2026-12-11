@@ -121,14 +121,27 @@ if ($action === 'delete' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
 $keyword = trim(input_string($_GET, 'q'));
 $categoryId = (int)input_string($_GET, 'category_id');
 $scope = ($isAdmin && input_string($_GET, 'scope') === 'all') ? 'all' : 'active';
-$rows = null;
+$items = [];
 if ($action === 'list') {
-    $rows = product_list($conn, $keyword, $categoryId, $scope === 'all');
+    $result = product_list($conn, $keyword, $categoryId, $scope === 'all');
+    while ($row = $result->fetch_assoc()) {
+        $items[] = $row;
+    }
 }
 
 function product_selected($current, $expected): string
 {
     return (string)$current === (string)$expected ? ' selected' : '';
+}
+
+function product_field_error(array $errors, string $needle): ?string
+{
+    foreach ($errors as $error) {
+        if (stripos($error, $needle) !== false) {
+            return $error;
+        }
+    }
+    return null;
 }
 ?>
 <!doctype html>
@@ -139,33 +152,26 @@ function product_selected($current, $expected): string
     <title>Product management | Online Shopping Platform</title>
     <link rel="stylesheet" href="assets/bootstrap.min.css">
     <link rel="stylesheet" href="assets/auth.css">
+    <link rel="stylesheet" href="assets/app.css">
     <link rel="stylesheet" href="css/product.css">
 </head>
 <body>
-<header class="site-header">
-    <a class="brand" href="account.php"><span class="brand-symbol" aria-hidden="true">S</span>Online Shopping Platform</a>
-    <div class="header-actions">
-        <a href="product.php?action=list">Products</a>
-        <a href="account.php">Your account</a>
-        <form method="post" action="logout.php">
-            <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
-            <button class="btn btn-outline-secondary btn-sm" type="submit">Sign out</button>
-        </form>
-    </div>
-</header>
+<?php $navCurrent = 'product'; require __DIR__ . '/includes/app_nav.php'; ?>
 <main class="container product-layout">
-    <p class="eyebrow">Module D</p>
+    <p class="eyebrow">Catalogue</p>
     <div class="product-heading">
         <h1>Product management</h1>
         <span class="role-badge"><?= $isAdmin ? 'Administrator' : 'Customer' ?></span>
     </div>
+    <p class="product-intro">Filter, add and update listings. Sellers can change only their own products; administrators can review every status.</p>
 
     <?php if ($notice !== ''): ?>
-        <div class="alert alert-success" role="status"><?= escape_html($notice) ?></div>
+        <div class="alert alert-success product-banner" role="status"><?= escape_html($notice) ?></div>
     <?php endif; ?>
     <?php if ($errors): ?>
-        <div class="alert alert-danger" role="alert">
-            <ul class="mb-0">
+        <div class="alert alert-danger product-banner" id="product-errors" role="alert" tabindex="-1">
+            <strong>There is a problem</strong>
+            <ul>
                 <?php foreach ($errors as $error): ?>
                     <li><?= escape_html($error) ?></li>
                 <?php endforeach; ?>
@@ -174,7 +180,17 @@ function product_selected($current, $expected): string
     <?php endif; ?>
 
     <?php if ($action === 'add' || $action === 'edit'): ?>
-        <?php $isEdit = $action === 'edit'; ?>
+        <?php
+            $isEdit = $action === 'edit';
+            $errSku = product_field_error($errors, 'SKU');
+            $errTitle = product_field_error($errors, 'Title');
+            $errDescription = product_field_error($errors, 'Description');
+            $errSpec = product_field_error($errors, 'Specification');
+            $errCategory = product_field_error($errors, 'category');
+            $errPrice = product_field_error($errors, 'Price');
+            $errStock = product_field_error($errors, 'Stock');
+            $errStatus = product_field_error($errors, 'Listed or Unlisted');
+        ?>
         <div class="product-form">
             <h2><?= $isEdit ? 'Edit product' : 'Add product' ?></h2>
             <p class="hint"><?= $isEdit
@@ -189,17 +205,27 @@ function product_selected($current, $expected): string
                 <?php endif; ?>
                 <label class="form-label" for="sku">SKU</label>
                 <input class="form-control" id="sku" name="sku" maxlength="40" required
-                       value="<?= escape_html($fields['sku']) ?>">
+                       value="<?= escape_html($fields['sku']) ?>"
+                       aria-describedby="sku-help<?= $errSku ? ' sku-error' : '' ?>"
+                       <?= $errSku ? 'aria-invalid="true"' : '' ?>>
+                <p class="field-help" id="sku-help">Letters, digits, dots, hyphens or underscores. At most 40 characters.</p>
+                <?php if ($errSku): ?><p class="field-error" id="sku-error"><?= escape_html($errSku) ?></p><?php endif; ?>
                 <label class="form-label" for="title">Title</label>
                 <input class="form-control" id="title" name="title" maxlength="128" required
-                       value="<?= escape_html($fields['title']) ?>">
+                       value="<?= escape_html($fields['title']) ?>"
+                       <?= $errTitle ? 'aria-invalid="true" aria-describedby="title-error"' : '' ?>>
+                <?php if ($errTitle): ?><p class="field-error" id="title-error"><?= escape_html($errTitle) ?></p><?php endif; ?>
                 <label class="form-label" for="description">Description</label>
-                <textarea class="form-control" id="description" name="description" rows="4" required><?= escape_html($fields['description']) ?></textarea>
+                <textarea class="form-control" id="description" name="description" rows="4" required
+                          <?= $errDescription ? 'aria-invalid="true" aria-describedby="description-error"' : '' ?>><?= escape_html($fields['description']) ?></textarea>
+                <?php if ($errDescription): ?><p class="field-error" id="description-error"><?= escape_html($errDescription) ?></p><?php endif; ?>
                 <label class="form-label" for="specification">Specification</label>
                 <input class="form-control" id="specification" name="specification" maxlength="255"
                        value="<?= escape_html($fields['specification']) ?>">
+                <?php if ($errSpec): ?><p class="field-error"><?= escape_html($errSpec) ?></p><?php endif; ?>
                 <label class="form-label" for="category_id">Category</label>
-                <select class="form-control" id="category_id" name="category_id" required>
+                <select class="form-control" id="category_id" name="category_id" required
+                        <?= $errCategory ? 'aria-invalid="true" aria-describedby="category-error"' : '' ?>>
                     <option value="0">Select a category</option>
                     <?php $categories = product_categories($conn); while ($category = $categories->fetch_assoc()): ?>
                         <option value="<?= (int)$category['category_id'] ?>"<?= product_selected($fields['category_id'], $category['category_id']) ?>>
@@ -207,17 +233,31 @@ function product_selected($current, $expected): string
                         </option>
                     <?php endwhile; ?>
                 </select>
-                <label class="form-label" for="price">Price</label>
-                <input class="form-control" id="price" name="price" type="number" step="0.01" min="0.01" required
-                       value="<?= escape_html($fields['price_raw']) ?>">
-                <label class="form-label" for="stock">Stock</label>
-                <input class="form-control" id="stock" name="stock" type="number" step="1" min="0" required
-                       value="<?= escape_html($fields['stock_raw']) ?>">
-                <label class="form-label" for="status">Status</label>
-                <select class="form-control" id="status" name="status">
-                    <option value="1"<?= product_selected($fields['status_raw'] !== '' ? $fields['status_raw'] : '1', '1') ?>>Listed</option>
-                    <option value="0"<?= product_selected($fields['status_raw'], '0') ?>>Unlisted</option>
-                </select>
+                <?php if ($errCategory): ?><p class="field-error" id="category-error"><?= escape_html($errCategory) ?></p><?php endif; ?>
+                <div class="form-grid">
+                    <div>
+                        <label class="form-label" for="price">Price</label>
+                        <input class="form-control" id="price" name="price" type="number" step="0.01" min="0.01" required
+                               value="<?= escape_html($fields['price_raw']) ?>"
+                               <?= $errPrice ? 'aria-invalid="true" aria-describedby="price-error"' : '' ?>>
+                        <?php if ($errPrice): ?><p class="field-error" id="price-error"><?= escape_html($errPrice) ?></p><?php endif; ?>
+                    </div>
+                    <div>
+                        <label class="form-label" for="stock">Stock</label>
+                        <input class="form-control" id="stock" name="stock" type="number" step="1" min="0" required
+                               value="<?= escape_html($fields['stock_raw']) ?>"
+                               <?= $errStock ? 'aria-invalid="true" aria-describedby="stock-error"' : '' ?>>
+                        <?php if ($errStock): ?><p class="field-error" id="stock-error"><?= escape_html($errStock) ?></p><?php endif; ?>
+                    </div>
+                    <div>
+                        <label class="form-label" for="status">Status</label>
+                        <select class="form-control" id="status" name="status">
+                            <option value="1"<?= product_selected($fields['status_raw'] !== '' ? $fields['status_raw'] : '1', '1') ?>>Listed</option>
+                            <option value="0"<?= product_selected($fields['status_raw'], '0') ?>>Unlisted</option>
+                        </select>
+                        <?php if ($errStatus): ?><p class="field-error"><?= escape_html($errStatus) ?></p><?php endif; ?>
+                    </div>
+                </div>
                 <div class="form-actions">
                     <button class="btn btn-primary" type="submit"><?= $isEdit ? 'Save changes' : 'Create product' ?></button>
                     <a class="btn btn-outline-secondary" href="product.php?action=list">Cancel</a>
@@ -228,28 +268,40 @@ function product_selected($current, $expected): string
         <div class="product-toolbar">
             <form class="filter" method="get" action="product.php">
                 <input type="hidden" name="action" value="list">
-                <input class="form-control" type="text" name="q" placeholder="Search by title" value="<?= escape_html($keyword) ?>">
-                <select class="form-control" name="category_id">
-                    <option value="0">All categories</option>
-                    <?php $categories = product_categories($conn); while ($category = $categories->fetch_assoc()): ?>
-                        <option value="<?= (int)$category['category_id'] ?>"<?= product_selected($categoryId, $category['category_id']) ?>>
-                            <?= escape_html($category['name']) ?>
-                        </option>
-                    <?php endwhile; ?>
-                </select>
-                <?php if ($isAdmin): ?>
-                    <select class="form-control" name="scope">
-                        <option value="active"<?= product_selected($scope, 'active') ?>>Listed only</option>
-                        <option value="all"<?= product_selected($scope, 'all') ?>>All statuses</option>
+                <div class="filter-field search">
+                    <label class="form-label" for="q">Search</label>
+                    <input class="form-control" id="q" type="search" name="q" placeholder="Search by title" value="<?= escape_html($keyword) ?>">
+                </div>
+                <div class="filter-field">
+                    <label class="form-label" for="filter-category">Category</label>
+                    <select class="form-control" id="filter-category" name="category_id">
+                        <option value="0">All categories</option>
+                        <?php $categories = product_categories($conn); while ($category = $categories->fetch_assoc()): ?>
+                            <option value="<?= (int)$category['category_id'] ?>"<?= product_selected($categoryId, $category['category_id']) ?>>
+                                <?= escape_html($category['name']) ?>
+                            </option>
+                        <?php endwhile; ?>
                     </select>
+                </div>
+                <?php if ($isAdmin): ?>
+                    <div class="filter-field">
+                        <label class="form-label" for="filter-scope">Status</label>
+                        <select class="form-control" id="filter-scope" name="scope">
+                            <option value="active"<?= product_selected($scope, 'active') ?>>Listed only</option>
+                            <option value="all"<?= product_selected($scope, 'all') ?>>All statuses</option>
+                        </select>
+                    </div>
                 <?php endif; ?>
-                <button class="btn btn-primary" type="submit">Apply filters</button>
-                <a class="btn btn-outline-secondary" href="product.php?action=list">Reset</a>
+                <div class="filter-actions">
+                    <button class="btn btn-primary" type="submit">Apply filters</button>
+                    <a class="btn btn-outline-secondary" href="product.php?action=list">Reset</a>
+                </div>
             </form>
-            <a class="btn btn-primary" href="product.php?action=add">Add product</a>
+            <a class="btn btn-primary toolbar-cta" href="product.php?action=add">Add product</a>
         </div>
-        <p class="hint"><?= $scope === 'all' ? 'Showing every status.' : 'Showing listed products only.' ?></p>
-        <div class="product-table-wrap">
+        <p class="hint"><?= $scope === 'all' ? 'Showing every status.' : 'Showing listed products only.' ?>
+            <?= count($items) === 1 ? '1 row.' : count($items) . ' rows.' ?></p>
+        <div class="product-table-wrap" tabindex="0" role="region" aria-label="Product listings">
             <table class="product-table">
                 <thead>
                 <tr>
@@ -258,23 +310,24 @@ function product_selected($current, $expected): string
                 </tr>
                 </thead>
                 <tbody>
-                <?php if ($rows && $rows->num_rows > 0): ?>
-                    <?php while ($row = $rows->fetch_assoc()): ?>
+                <?php if ($items): ?>
+                    <?php foreach ($items as $row): ?>
                         <?php $canManage = product_can_manage($currentUser, $row); ?>
                         <tr>
-                            <td><?= (int)$row['product_id'] ?></td>
-                            <td><?= escape_html($row['sku']) ?></td>
-                            <td><?= escape_html($row['title']) ?></td>
+                            <td class="id"><?= (int)$row['product_id'] ?></td>
+                            <td class="sku"><?= escape_html($row['sku']) ?></td>
+                            <td class="title-cell"><?= escape_html($row['title']) ?></td>
                             <td><?= escape_html($row['category_name']) ?></td>
                             <td><?= escape_html($row['seller']) ?></td>
                             <td class="price"><?= number_format((float)$row['price'], 2) ?></td>
-                            <td><?= (int)$row['stock'] ?></td>
+                            <td class="stock<?= (int)$row['stock'] === 0 ? ' stock-low' : '' ?>"><?= (int)$row['stock'] ?></td>
                             <td><span class="status-pill <?= (int)$row['status'] === 1 ? 'listed' : 'unlisted' ?>"><?= escape_html(product_status_label((int)$row['status'])) ?></span></td>
                             <td><?= escape_html($row['post_time']) ?></td>
                             <td class="ops">
                                 <?php if ($canManage): ?>
                                     <a class="mini-link" href="product.php?action=edit&id=<?= (int)$row['product_id'] ?>">Edit</a>
-                                    <form class="inline-form" method="post" action="product.php?action=delete">
+                                    <form class="inline-form" method="post" action="product.php?action=delete"
+                                          onsubmit="return confirm('Delete this product? This cannot be undone.');">
                                         <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
                                         <input type="hidden" name="product_id" value="<?= (int)$row['product_id'] ?>">
                                         <button class="btn btn-danger btn-sm" type="submit">Delete</button>
@@ -284,9 +337,14 @@ function product_selected($current, $expected): string
                                 <?php endif; ?>
                             </td>
                         </tr>
-                    <?php endwhile; ?>
+                    <?php endforeach; ?>
                 <?php else: ?>
-                    <tr><td class="empty" colspan="10">No products match the current filters.</td></tr>
+                    <tr><td class="empty" colspan="10">
+                        <div class="empty-state">
+                            <span>No products match the current filters.</span>
+                            <a href="product.php?action=add">Add product</a>
+                        </div>
+                    </td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
@@ -294,5 +352,8 @@ function product_selected($current, $expected): string
     <?php endif; ?>
 </main>
 <footer class="site-footer">Online Shopping Platform <span>Product catalogue for the course project.</span></footer>
+<?php if ($errors): ?>
+<script>document.getElementById('product-errors')?.focus();</script>
+<?php endif; ?>
 </body>
 </html>
