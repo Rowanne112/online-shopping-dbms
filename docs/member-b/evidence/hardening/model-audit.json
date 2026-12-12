@@ -1,0 +1,51 @@
+{
+  "source": "sql/online_shopping.sql",
+  "source_sha256": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "base_commit": "3eec92d5f83c4d5d7ccdf0ec515b70e86f6fb767",
+  "powerdesigner": "16.7.1.6488",
+  "historical_source": "docs/member-b/history/2026-12-03/online_shopping.sql",
+  "historical_sha256_lf": "f3186c48465cf9c8350066a1fe46725741168d4ee9de934e67b638a483e33955",
+  "historical_reference_pdm": {
+    "file": "models/member-b/OnlineShopping.pdm",
+    "tables": 11,
+    "columns": 67,
+    "foreign_keys": 16,
+    "unique_keys": 10,
+    "check_expressions": 12,
+    "explicit_indexes": 7,
+    "views": 2,
+    "triggers": 0,
+    "result": "PASS"
+  },
+  "historical_reference_ldm": {
+    "entities": 11,
+    "attributes": 67,
+    "resolved_relationships": 16,
+    "non_generating_many_to_many_summary": 1,
+    "diagrams": 4,
+    "all_native_parent_child_and_min_max_checks": "PASS",
+    "result": "PASS"
+  },
+  "selected_3nf_pdm": {
+    "file": "models/member-b/normalization/OnlineShopping_3NF.pdm",
+    "tables": 11,
+    "columns": 64,
+    "foreign_keys": 14,
+    "unique_keys": 7,
+    "check_expressions": 12,
+    "explicit_indexes": 7,
+    "views": 2,
+    "triggers": 1,
+    "result": "PASS"
+  },
+  "selected_3nf_ldm": {
+    "entities": 11,
+    "attributes": 64,
+    "resolved_relationships": 14,
+    "non_generating_many_to_many_summary": 1,
+    "diagrams": 4,
+    "all_native_parent_child_and_min_max_checks": "PASS",
+    "result": "PASS"
+  },
+  "result": "PASS"
+}

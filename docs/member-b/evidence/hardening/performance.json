@@ -1,0 +1,48 @@
+{
+  "baseline_commit": "3eec92d5f83c4d5d7ccdf0ec515b70e86f6fb767",
+  "python": "3.12.16",
+  "source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "parse_calls_per_repeat": 200,
+  "alternating_repeats": 5,
+  "baseline_seconds": [
+    2.443984399999863,
+    2.3405837000000247,
+    2.332820999999967,
+    2.206714099999772,
+    2.2779380000001765
+  ],
+  "optimized_seconds": [
+    1.1085728999996718,
+    0.9608708000005208,
+    1.016211199999816,
+    0.9700704999995651,
+    0.9607268999998269
+  ],
+  "baseline_median_seconds": 2.332820999999967,
+  "optimized_median_seconds": 0.9700704999995651,
+  "warm_parse_speedup": 2.4047953215781877,
+  "cold_calls_per_repeat": 30,
+  "cold_seconds": [
+    0.27519459999984974,
+    0.28371270000025106,
+    0.2757558000002973,
+    0.26735530000041763,
+    0.2867161000003762
+  ],
+  "fresh_diagram_export_seconds": 0.41422400000010384,
+  "cached_diagram_export_seconds": [
+    0.11107869999977993,
+    0.10862100000031205,
+    0.10603290000017296,
+    0.10039249999954336,
+    0.1175903000003018
+  ],
+  "diagram_cache_speedup": 3.813479897983943,
+  "delivered_document_hashes_preserved": {
+    "01_LDM.pdf": "6a201a42a391369bafcfd3f9fc5a399d1a368d2641794e350e30ff20abf4eb76",
+    "02_PDM.pdf": "c1fd8cd408354fb5ee1644ed451eacaf1134e730fb440460f0041a898dd9ea3e",
+    "database-design.docx": "ffb9b7bb93dd8ee9053937d4e04edb18a337709a69a9a084626d3da622b07d61",
+    "database-design.pdf": "94da04b8432eebccca8418dd696211e078dda007d417aaf63a9a1c7b148d5717"
+  },
+  "scope": "Same host, input and Python. Repeated tool parsing and verified PDF reuse only; no application/database throughput claim."
+}

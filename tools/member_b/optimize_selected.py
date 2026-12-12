@@ -3,8 +3,9 @@ import json
 import time
 import uuid
 from lxml import etree as E
-from build_models import ROOT, NS, parse_schema, normalized
+from build_models import ROOT, NS, parse_schema
 from model_rules import ADDRESS_IMMUTABILITY_COMMENT
+from artifact_io import publish
 
 
 def set_value(el, name, text):
@@ -14,9 +15,10 @@ def set_value(el, name, text):
 
 
 def main():
-    schema=normalized(parse_schema())
+    outputs={}
+    schema=parse_schema()
     work=ROOT/'.local/member-b';work.mkdir(parents=True,exist_ok=True)
-    (work/'schema-3nf.json').write_text(json.dumps(schema,indent=2),encoding='utf-8')
+    outputs[work/'schema-3nf.json']=json.dumps(schema,indent=2)
     path=ROOT/'models/member-b/normalization/OnlineShopping_3NF.pdm'
     tree=E.parse(str(path))
     model=tree.find('.//o:Model',NS)
@@ -43,7 +45,7 @@ def main():
     for name,text in {'Name':spec['name'],'Code':spec['name'],'Time':spec['time'],'Event':spec['event'],
                       'Text':spec['sql'],'Comment':ADDRESS_IMMUTABILITY_COMMENT,
                       'Modifier':'Member B','ModificationDate':int(time.time())}.items():set_value(trigger,name,text)
-    tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    outputs[path]=E.tostring(tree,encoding='UTF-8',xml_declaration=True,pretty_print=True)
     path=path.with_suffix('.ldm');tree=E.parse(str(path))
     model=tree.find('.//o:Model',NS)
     set_value(model,'Name','Online Shopping - Selected 3NF Logical Data Model')
@@ -51,14 +53,15 @@ def main():
     set_value(model,'Comment','Selected Member B 3NF design under the documented buyer-owned-address dependencies. All address values and owners are immutable on UPDATE. Member C PR #5 integrated the contract; byte-exact string comparisons match the shared SQL.')
     address=next(t for t in tree.findall('.//o:Entity[@Id]',NS) if t.findtext('a:Code',namespaces=NS)=='address')
     set_value(address,'Comment',schema['tables']['address']['comment']+'\n'+ADDRESS_IMMUTABILITY_COMMENT)
-    tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    outputs[path]=E.tostring(tree,encoding='UTF-8',xml_declaration=True,pretty_print=True)
     # Keep the old pair clearly labelled as historical without changing its fields.
     for extension,kind in [('pdm','Physical'),('ldm','Logical')]:
         historical=ROOT/('models/member-b/OnlineShopping.'+extension)
         old=E.parse(str(historical));meta=old.find('.//o:Model',NS)
         set_value(meta,'Name','Online Shopping - Historical 67-column '+kind+' Reference')
         set_value(meta,'Comment','Historical d10b6f0 schema: 67 columns and 16 FKs. Frozen source: docs/member-b/history/2026-12-03/online_shopping.sql. The running team schema is the separate selected 64-column design.')
-        old.write(str(historical),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+        outputs[historical]=E.tostring(old,encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    publish(outputs)
     print('Selected 3NF pair: 7 explicit workload indexes; immutable address rule and one native update trigger.')
 
 

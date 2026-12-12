@@ -1,0 +1,287 @@
+{
+  "result": "PASS",
+  "tested_utc": "2026-12-12T02:42:05.965148+00:00",
+  "mysql_version": "8.0.46",
+  "source": "sql/online_shopping.sql",
+  "source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "historical_source": "docs/member-b/history/2026-12-03/online_shopping.sql",
+  "historical_sha256_lf": "f3186c48465cf9c8350066a1fe46725741168d4ee9de934e67b638a483e33955",
+  "fixture_rows_per_table": {
+    "cart": 12,
+    "user": 12,
+    "order": 12,
+    "notice": 10,
+    "address": 11,
+    "payment": 12,
+    "product": 12,
+    "category": 10,
+    "favorite": 12,
+    "complaint": 10,
+    "order_item": 24
+  },
+  "fixture_total": 137,
+  "tests": [
+    {
+      "name": "owned server identity and data directory",
+      "result": "PASS"
+    },
+    {
+      "name": "Oracle MySQL 8.0.31+ contract",
+      "result": "PASS"
+    },
+    {
+      "name": "review columns match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review keys match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review FK actions match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review CHECKs match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review indexes match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review views match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "review triggers match current C SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy user",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy category",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy product",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy address",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy order",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy order_item",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy payment",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy favorite",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy cart",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy complaint",
+      "result": "PASS"
+    },
+    {
+      "name": "retained fixture values match legacy notice",
+      "result": "PASS"
+    },
+    {
+      "name": "all eleven fixture row counts survive normalization",
+      "result": "PASS"
+    },
+    {
+      "name": "normalized column count is 64",
+      "result": "PASS"
+    },
+    {
+      "name": "fourteen normalized FKs",
+      "result": "PASS"
+    },
+    {
+      "name": "twelve enforced CHECKs",
+      "result": "PASS"
+    },
+    {
+      "name": "one address update trigger",
+      "result": "PASS"
+    },
+    {
+      "name": "order buyer reconstruction matches all source rows",
+      "result": "PASS"
+    },
+    {
+      "name": "complaint reconstruction matches all source rows",
+      "result": "PASS"
+    },
+    {
+      "name": "single user_id support index without redundant explicit copy",
+      "result": "PASS"
+    },
+    {
+      "name": "seven explicit workload indexes",
+      "result": "PASS"
+    },
+    {
+      "name": "reject changing the buyer through address ownership",
+      "result": "PASS"
+    },
+    {
+      "name": "reject modifying historical shipping details",
+      "result": "PASS"
+    },
+    {
+      "name": "no-op address update remains valid",
+      "result": "PASS"
+    },
+    {
+      "name": "replacement address can be inserted",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in recipient",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in phone",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in region",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in street",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact trailing space rejected in postal_code",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact recipient case change rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "byte-exact recipient accent change rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "referenced address deletion remains blocked by FK",
+      "result": "PASS"
+    },
+    {
+      "name": "nonpositive price CHECK",
+      "result": "PASS"
+    },
+    {
+      "name": "NULL price rejected separately by NOT NULL",
+      "result": "PASS"
+    },
+    {
+      "name": "quantity CHECK",
+      "result": "PASS"
+    },
+    {
+      "name": "one payment per order",
+      "result": "PASS"
+    },
+    {
+      "name": "orphan complaint rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "successful payment needs time and reference",
+      "result": "PASS"
+    },
+    {
+      "name": "E 01_restock.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 02_category_directory.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 03_category_sales.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 04_payment_timing.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 05_large_orders.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 06_alternatives.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 07_shopping_sets.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 08_receipt_lines.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "E 09_category_buyers.sql matches current and review",
+      "result": "PASS"
+    },
+    {
+      "name": "all E headers, rows and ordering match published TSV",
+      "result": "PASS"
+    },
+    {
+      "name": "seven baseline plans plus normalized join plan captured",
+      "result": "PASS"
+    },
+    {
+      "name": "EXPLAIN ANALYZE executed an actual read query",
+      "result": "PASS"
+    }
+  ],
+  "passed": 59,
+  "normalized_explicit_indexes": 7,
+  "normalized_triggers": 1,
+  "plan_count": 8,
+  "performance_scope": "Small course fixtures; plans/constraint behavior only. No production speedup or concurrency benchmark claimed.",
+  "ownership": "New owned data directory/server UUID verified; Windows uses --no-monitor and cleanup stops only the owned process handle.",
+  "fixture_comparison": "137 rows; omitted CURRENT_TIMESTAMP defaults are generated per import and excluded from cross-import value comparison.",
+  "review_inventory": {
+    "tables": 11,
+    "columns": 64,
+    "foreign_keys": 14,
+    "unique_keys": 7,
+    "checks": 12,
+    "indexes": 7,
+    "views": 2,
+    "triggers": 1
+  },
+  "E_reports_matched": 9,
+  "mysql_client_invocations": 77,
+  "elapsed_seconds": 14.141,
+  "owned_server_stopped": true,
+  "artifact_sha256": {
+    "explain-plans.json": "3ced21689a14d786f6414a01f89acb469f4d5a1d2ab7e3f01689a4757dfd24de",
+    "catalog-explain-analyze.txt": "9b82c05b91c06ef816c7db634681a732390fbc5f8236a55dba2f9ec6abee1ec5",
+    "normalized-address-indexes.txt": "b07ca2b6c01763965b57640ca11bdefdc74d7522d7b854a8bc42fbf2d5e47cd1"
+  }
+}

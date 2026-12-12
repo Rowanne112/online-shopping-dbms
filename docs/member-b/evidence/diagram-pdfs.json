@@ -1,6 +1,7 @@
 {
   "source": "sql/online_shopping.sql",
   "source_sha256_lf": "182ac1845d4fc69b114990dac838bd25e787993900edbc76ec9f3391cc0c0b0d",
+  "input_fingerprint": "014607fc672c3fa6e07110c70627e15a8464d715924242afb74676afd04cf26f",
   "representation": "One native PNG export per page; native EMF and LDM/PDM are supplied separately.",
   "label_scale": "One source pixel per PDF point; no diagram downscaling.",
   "exports": [

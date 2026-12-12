@@ -1,10 +1,11 @@
 """Current 3NF review DDL and explicitly separated current/historical plan probes."""
 import re
-from build_models import ROOT, parse_schema, normalized
-from model_rules import address_trigger
+from schema_contract import ROOT, parse_schema, validate_schema
+from artifact_io import publish
 
 
 def ddl(schema, database):
+    validate_schema(schema)
     if not re.fullmatch(r'[a-z][a-z0-9_]{0,63}', database):
         raise ValueError('Invalid review database name')
     lines = [
@@ -68,20 +69,21 @@ SELECTED_PROBES['buyer_history'] = 'SELECT o.order_id,o.order_time FROM address 
 def write_review_files():
     out = ROOT / 'docs/member-b/sql'
     out.mkdir(parents=True, exist_ok=True)
-    (out / 'normalized_schema_review.sql').write_text(ddl(normalized(parse_schema()), 'member_b_normalized_review'), encoding='utf-8')
+    outputs={out/'normalized_schema_review.sql':ddl(parse_schema(), 'member_b_normalized_review')}
     lines = ['-- Read-only plan probes on the HISTORICAL 67-column schema only.',
              '-- Use only the archived 67-column schema; use selected_explain_probes.sql for the current schema.',
              '-- EXPLAIN only: these statements do not run the SELECT workloads.',
              '-- These are index-design probes, not Member E\'s nine-query submission.', '']
     for name, sql in PROBES.items():
         lines += ['-- ' + name, 'EXPLAIN FORMAT=JSON ' + sql + ';', '']
-    (out / 'explain_probes.sql').write_text('\n'.join(lines).rstrip() + '\n', encoding='utf-8')
+    outputs[out/'explain_probes.sql']='\n'.join(lines).rstrip()+'\n'
     selected = ['-- Read-only plan probes for the SELECTED 3NF schema.',
                 '-- Select the integrated or review 3NF database before sourcing this file.',
                 '-- These EXPLAIN statements are index probes, not Member E\'s query demo.', '']
     for name, sql in SELECTED_PROBES.items():
         selected += ['-- '+name, 'EXPLAIN FORMAT=JSON '+sql+';', '']
-    (out / 'selected_explain_probes.sql').write_text('\n'.join(selected).rstrip()+'\n',encoding='utf-8')
+    outputs[out/'selected_explain_probes.sql']='\n'.join(selected).rstrip()+'\n'
+    publish(outputs)
     print('Wrote selected review DDL and separate baseline/selected read-only probes.')
 
 

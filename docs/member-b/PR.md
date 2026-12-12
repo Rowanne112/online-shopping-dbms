@@ -1,13 +1,12 @@
-# Synchronize Member B models and complete the Product integration handoff
+# Harden and speed up Member B modeling tools
 
-After C's PR #5, the shared SQL has 64 columns/14 FKs, while B's parser still required the former 67/16 contract and its trigger could accept collation-equivalent address edits. Update the selected PDM and trigger factory to the approved five byte-exact comparisons, and make the current SQL the direct input for audits/generation.
+The former parser could silently ignore DDL or duplicate columns, the auditor erased case/spacing inside quoted literals, and normalization could modify its input or overwrite the wrong view. Fix those faults while retaining the integrated 11-table / 64-column / 14-FK design.
 
-Freeze the d10b6f0 SQL separately for the historical model pair. Normalization is idempotent, includes the current trigger, and rejects duplicate declarations. Rebuilding historical/selected models no longer depends on one mutable SQL file serving both roles. Windows validation uses an owned --no-monitor server process and checks closure without root SQL SHUTDOWN.
+- Extract a shared SQL lexer and one-pass schema reader. Reject unsupported statements/modifiers and invalid key/FK/type definitions. Keep the existing `build_models` import API compatible.
+- Cache complete source content with independent returned copies; compare SQL tokens without changing literal values. Reject duplicate native codes and incomplete reopening evidence, including when the auditor is imported with Python `-O`.
+- Batch fixture copy/count/comparison calls, use typed JSON rows, and rename schema identifiers without changing fixture strings. Centralize generated-file publication with rollback and evidence hashes.
+- Reuse unchanged PDFs after validating every input/output fingerprint. Keep report import free of disk reads, preserve open PowerDesigner documents, select the correct historical/current relationship schema and restore COM settings on error.
 
-Update the detailed README, completed C handoff, dictionary, relationship/normalization text, Word/PDF contribution and current evidence. Historical records remain dated. No shared SQL, authentication/UI, E query source or C test source is changed.
+Validation: 50 B regressions, 59 isolated MySQL 8.0.46 checks, 77 latest C/D integration tests including unchanged E reports, two injected runner failures, and a complete isolated PowerDesigner rebuild plus 13-page Word/PDF export. The delivered native files and Word/PDF content remain unchanged. Repeated parsing measured 2.33s to 0.97s per 200 calls; verified PDF reuse measured 0.414s to 0.109s on this host. These are tool timings, not application/database throughput claims.
 
-Validation: seven contract regressions; read-only native semantic audit; 59 isolated MySQL 8.0.46 checks comparing current/review metadata and 137 rows; all nine unchanged E reports match their published output. The selected model remains 11 tables/64 columns/14 FKs. Native files are saved/reopened, the report is rendered and every page is inspected, and the authoring workflow is checked on an isolated checkout before publication.
-
-The 2026-12-10 update incorporates main 9984d3d / D's PR #8 without changing D's implementation. Add standalone LDM/PDM PDFs with bookmarks, a reproducible exporter and source/output fingerprints, plus an exact deliverable index for B/C/D/E. The current 72-test C/D integration suite and seven B regressions pass; the new PDFs are rendered and all seven pages reviewed. The earlier 59-check modeling experiment remains dated and separate.
-
-This PR maintains B's deliverables. Product CRUD fulfills the course's one-entity CRUD scope; full checkout/payment workflows are optional. The combined English report, final presentation and team archive remain with their assigned owners. B's 13-page contribution is unchanged by this follow-up.
+Only B-owned tools, documentation and evidence change. No shared SQL, C/D/E implementation, model fields or application schema change is requested. Detailed limits, reproduction and raw records are in `docs/member-b/tooling-hardening.md`.

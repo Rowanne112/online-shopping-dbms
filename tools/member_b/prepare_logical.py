@@ -3,12 +3,13 @@ import copy
 import re
 import time
 import uuid
-from pathlib import Path
+from artifact_io import publish
 from lxml import etree as E
 from build_models import ROOT, NS, parse_legacy_schema
 
 
 def main():
+    outputs={}
     path = ROOT / 'models/member-b/OnlineShopping.ldm'
     tree = E.parse(str(path))
     model = tree.find('.//o:Model', NS)
@@ -111,13 +112,14 @@ def main():
         pt=E.parse(str(model_path))
         for el in pt.findall('.//a:DisplayPreferences',NS):
             el.text=el.text.replace('Reference.Cardinality=No','Reference.Cardinality=Yes')
-        pt.write(str(model_path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+        outputs[model_path]=E.tostring(pt,encoding='UTF-8',xml_declaration=True,pretty_print=True)
     for el in tree.findall('.//a:DisplayPreferences',NS):
         el.text=re.sub(r'(?:Arial|新宋体|宋体),8,','Times New Roman,10,',el.text)
         el.text=el.text.replace('Relationship.Entity2ToEntity1RoleCardinality=No','Relationship.Entity2ToEntity1RoleCardinality=Yes').replace('Relationship.Entity1ToEntity2RoleCardinality=No','Relationship.Entity1ToEntity2RoleCardinality=Yes')
         el.text=el.text.replace('Entity.Identifiers=Yes','Entity.Identifiers=No')
     for el in tree.findall('.//a:FontList',NS): el.text=re.sub(r'(?:Arial|新宋体|宋体),8,','Times New Roman,10,',el.text)
-    tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    outputs[path]=E.tostring(tree,encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    publish(outputs)
     print('Prepared 11-entity LDM, 16 resolved links, 1 non-generating N:N summary and four diagrams.')
 
 

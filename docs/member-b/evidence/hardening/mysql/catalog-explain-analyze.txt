@@ -1,0 +1,2 @@
+-> Limit: 20 row(s)  (cost=1.96 rows=3) (actual time=0.0682..0.071 rows=3 loops=1)
+    -> Index range scan on product using idx_product_category_status_price over (category_id = 2 AND status = 1 AND 20.00 <= price <= 150.00), with index condition: ((product.`status` = 1) and (product.category_id = 2) and (product.price between 20 and 150))  (cost=1.96 rows=3) (actual time=0.0673..0.0698 rows=3 loops=1)
