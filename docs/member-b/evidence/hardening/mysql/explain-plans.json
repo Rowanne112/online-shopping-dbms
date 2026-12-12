@@ -1,0 +1,377 @@
+{
+  "catalog_price": {
+    "sql": "SELECT product_id,title,price FROM product WHERE category_id=2 AND status=1 AND price BETWEEN 20 AND 150 ORDER BY price LIMIT 20",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "1.60"
+        },
+        "ordering_operation": {
+          "using_filesort": false,
+          "table": {
+            "table_name": "product",
+            "access_type": "range",
+            "possible_keys": [
+              "idx_product_category_status_price",
+              "idx_product_status_time"
+            ],
+            "key": "idx_product_category_status_price",
+            "used_key_parts": [
+              "category_id",
+              "status",
+              "price"
+            ],
+            "key_length": "10",
+            "rows_examined_per_scan": 3,
+            "rows_produced_per_join": 1,
+            "filtered": "100.00",
+            "index_condition": "((`member_b_base_4e4682d89e95`.`product`.`status` = 1) and (`member_b_base_4e4682d89e95`.`product`.`category_id` = 2) and (`member_b_base_4e4682d89e95`.`product`.`price` between 20 and 150))",
+            "cost_info": {
+              "read_cost": "0.50",
+              "eval_cost": "0.12",
+              "prefix_cost": "1.60",
+              "data_read_per_join": "2K"
+            },
+            "used_columns": [
+              "product_id",
+              "category_id",
+              "title",
+              "price",
+              "status"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "recent_products": {
+    "sql": "SELECT product_id,title,post_time FROM product WHERE status=1 ORDER BY post_time DESC,product_id DESC LIMIT 20",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "1.45"
+        },
+        "ordering_operation": {
+          "using_filesort": false,
+          "table": {
+            "table_name": "product",
+            "access_type": "index",
+            "possible_keys": [
+              "idx_product_status_time"
+            ],
+            "key": "idx_product_status_time",
+            "used_key_parts": [
+              "status",
+              "post_time"
+            ],
+            "key_length": "6",
+            "rows_examined_per_scan": 12,
+            "rows_produced_per_join": 11,
+            "filtered": "91.67",
+            "backward_index_scan": true,
+            "cost_info": {
+              "read_cost": "0.35",
+              "eval_cost": "1.10",
+              "prefix_cost": "1.45",
+              "data_read_per_join": "18K"
+            },
+            "used_columns": [
+              "product_id",
+              "title",
+              "status",
+              "post_time"
+            ],
+            "attached_condition": "(`member_b_base_4e4682d89e95`.`product`.`status` = 1)"
+          }
+        }
+      }
+    }
+  },
+  "title_prefix": {
+    "sql": "SELECT product_id,title FROM product WHERE title LIKE 'Note%'",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "0.67"
+        },
+        "table": {
+          "table_name": "product",
+          "access_type": "range",
+          "possible_keys": [
+            "idx_product_title"
+          ],
+          "key": "idx_product_title",
+          "used_key_parts": [
+            "title"
+          ],
+          "key_length": "514",
+          "rows_examined_per_scan": 2,
+          "rows_produced_per_join": 2,
+          "filtered": "100.00",
+          "using_index": true,
+          "cost_info": {
+            "read_cost": "0.48",
+            "eval_cost": "0.20",
+            "prefix_cost": "0.68",
+            "data_read_per_join": "3K"
+          },
+          "used_columns": [
+            "product_id",
+            "title"
+          ],
+          "attached_condition": "(`member_b_base_4e4682d89e95`.`product`.`title` like 'Note%')"
+        }
+      }
+    }
+  },
+  "buyer_history": {
+    "sql": "SELECT order_id,status,order_time FROM `order` WHERE buyer_id=2 ORDER BY order_time DESC,order_id DESC LIMIT 20",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "0.70"
+        },
+        "ordering_operation": {
+          "using_filesort": false,
+          "table": {
+            "table_name": "order",
+            "access_type": "ref",
+            "possible_keys": [
+              "idx_order_buyer_time"
+            ],
+            "key": "idx_order_buyer_time",
+            "used_key_parts": [
+              "buyer_id"
+            ],
+            "key_length": "4",
+            "ref": [
+              "const"
+            ],
+            "rows_examined_per_scan": 2,
+            "rows_produced_per_join": 2,
+            "filtered": "100.00",
+            "backward_index_scan": true,
+            "cost_info": {
+              "read_cost": "0.50",
+              "eval_cost": "0.20",
+              "prefix_cost": "0.70",
+              "data_read_per_join": "48"
+            },
+            "used_columns": [
+              "order_id",
+              "buyer_id",
+              "status",
+              "order_time"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "order_reporting": {
+    "sql": "SELECT order_id,order_time FROM `order` WHERE status=2 AND order_time >= '2026-11-01' AND order_time < '2026-12-01' ORDER BY order_time",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "1.26"
+        },
+        "ordering_operation": {
+          "using_filesort": false,
+          "table": {
+            "table_name": "order",
+            "access_type": "range",
+            "possible_keys": [
+              "idx_order_status_time"
+            ],
+            "key": "idx_order_status_time",
+            "used_key_parts": [
+              "status",
+              "order_time"
+            ],
+            "key_length": "6",
+            "rows_examined_per_scan": 5,
+            "rows_produced_per_join": 5,
+            "filtered": "100.00",
+            "using_index": true,
+            "cost_info": {
+              "read_cost": "0.76",
+              "eval_cost": "0.50",
+              "prefix_cost": "1.26",
+              "data_read_per_join": "120"
+            },
+            "used_columns": [
+              "order_id",
+              "status",
+              "order_time"
+            ],
+            "attached_condition": "((`member_b_base_4e4682d89e95`.`order`.`status` = 2) and (`member_b_base_4e4682d89e95`.`order`.`order_time` >= TIMESTAMP'2026-11-01 00:00:00') and (`member_b_base_4e4682d89e95`.`order`.`order_time` < TIMESTAMP'2026-12-01 00:00:00'))"
+          }
+        }
+      }
+    }
+  },
+  "payment_reporting": {
+    "sql": "SELECT payment_id,amount,paid_time FROM payment WHERE status='success' AND paid_time >= '2026-11-01' AND paid_time < '2026-12-01' ORDER BY paid_time",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "3.86"
+        },
+        "ordering_operation": {
+          "using_filesort": false,
+          "table": {
+            "table_name": "payment",
+            "access_type": "range",
+            "possible_keys": [
+              "idx_payment_status_time"
+            ],
+            "key": "idx_payment_status_time",
+            "used_key_parts": [
+              "status",
+              "paid_time"
+            ],
+            "key_length": "7",
+            "rows_examined_per_scan": 8,
+            "rows_produced_per_join": 8,
+            "filtered": "100.00",
+            "index_condition": "((`member_b_base_4e4682d89e95`.`payment`.`status` = 'success') and (`member_b_base_4e4682d89e95`.`payment`.`paid_time` >= TIMESTAMP'2026-11-01 00:00:00') and (`member_b_base_4e4682d89e95`.`payment`.`paid_time` < TIMESTAMP'2026-12-01 00:00:00'))",
+            "cost_info": {
+              "read_cost": "3.06",
+              "eval_cost": "0.80",
+              "prefix_cost": "3.86",
+              "data_read_per_join": "2K"
+            },
+            "used_columns": [
+              "payment_id",
+              "amount",
+              "status",
+              "paid_time"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "recent_notices": {
+    "sql": "SELECT notice_id,title FROM notice ORDER BY publish_time DESC,notice_id DESC LIMIT 10",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "11.25"
+        },
+        "ordering_operation": {
+          "using_filesort": true,
+          "cost_info": {
+            "sort_cost": "10.00"
+          },
+          "table": {
+            "table_name": "notice",
+            "access_type": "ALL",
+            "rows_examined_per_scan": 10,
+            "rows_produced_per_join": 10,
+            "filtered": "100.00",
+            "cost_info": {
+              "read_cost": "0.25",
+              "eval_cost": "1.00",
+              "prefix_cost": "1.25",
+              "data_read_per_join": "5K"
+            },
+            "used_columns": [
+              "notice_id",
+              "title",
+              "publish_time"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "normalized_buyer_history": {
+    "sql": "SELECT o.order_id,o.order_time FROM address a JOIN `order` o ON o.address_id=a.address_id WHERE a.user_id=2 ORDER BY o.order_time DESC,o.order_id DESC LIMIT 20",
+    "plan": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "7.65"
+        },
+        "ordering_operation": {
+          "using_filesort": true,
+          "cost_info": {
+            "sort_cost": "2.00"
+          },
+          "nested_loop": [
+            {
+              "table": {
+                "table_name": "o",
+                "access_type": "index",
+                "possible_keys": [
+                  "idx_order_address_time"
+                ],
+                "key": "idx_order_address_time",
+                "used_key_parts": [
+                  "address_id",
+                  "order_time"
+                ],
+                "key_length": "9",
+                "rows_examined_per_scan": 12,
+                "rows_produced_per_join": 12,
+                "filtered": "100.00",
+                "using_index": true,
+                "cost_info": {
+                  "read_cost": "0.25",
+                  "eval_cost": "1.20",
+                  "prefix_cost": "1.45",
+                  "data_read_per_join": "192"
+                },
+                "used_columns": [
+                  "order_id",
+                  "address_id",
+                  "order_time"
+                ]
+              }
+            },
+            {
+              "table": {
+                "table_name": "a",
+                "access_type": "eq_ref",
+                "possible_keys": [
+                  "PRIMARY",
+                  "fk_address_user"
+                ],
+                "key": "PRIMARY",
+                "used_key_parts": [
+                  "address_id"
+                ],
+                "key_length": "4",
+                "ref": [
+                  "member_b_3nf_4e4682d89e95.o.address_id"
+                ],
+                "rows_examined_per_scan": 1,
+                "rows_produced_per_join": 2,
+                "filtered": "16.67",
+                "cost_info": {
+                  "read_cost": "3.00",
+                  "eval_cost": "0.20",
+                  "prefix_cost": "5.65",
+                  "data_read_per_join": "3K"
+                },
+                "used_columns": [
+                  "address_id",
+                  "user_id"
+                ],
+                "attached_condition": "(`member_b_3nf_4e4682d89e95`.`a`.`user_id` = 2)"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

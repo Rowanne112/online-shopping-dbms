@@ -6,19 +6,24 @@ $diagramRoot = Join-Path $repoRoot 'docs/member-b/diagrams'
 $evidenceRoot = Join-Path $repoRoot 'docs/member-b/evidence'
 New-Item -ItemType Directory -Force -Path $diagramRoot,$evidenceRoot | Out-Null
 $pd = New-Object -ComObject PowerDesigner.Application.16.7
+$previousMode=$pd.InteractiveMode
+try {
 $pd.InteractiveMode = 0 # im_Batch; the installed automation interface uses 0.
 $schema = Get-Content -Raw -LiteralPath (Join-Path $repoRoot '.local/member-b/schema.json') | ConvertFrom-Json
 
-# Close only this task's documents before reading edits made on disk.
+# Preserve already-open documents, including any unsaved user work.
+$modelPrefix=[IO.Path]::GetFullPath($modelRoot).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
 foreach ($openModel in @($pd.Models)) {
-    if ($openModel.Filename -and $openModel.Filename.StartsWith($modelRoot,[StringComparison]::OrdinalIgnoreCase)) {
-        $openModel.Close($false)
+    if ($openModel.Filename -and [IO.Path]::GetFullPath($openModel.Filename).StartsWith($modelPrefix,[StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Close the existing B model in PowerDesigner before authoring; unsaved work was preserved.'
     }
 }
 $native = [ordered]@{powerdesigner_version=$pd.Version;models=@()}
 $paths = @('OnlineShopping.pdm','OnlineShopping.ldm','normalization/OnlineShopping_3NF.pdm')
 if(Test-Path -LiteralPath (Join-Path $modelRoot 'normalization/OnlineShopping_3NF.ldm')){$paths+='normalization/OnlineShopping_3NF.ldm'}
 foreach ($relative in $paths) {
+    $m=$null
+    try {
     $path = Join-Path $modelRoot $relative
     $m = $pd.OpenModel($path,0)
     if (-not $m) { throw "PowerDesigner could not open $relative" }
@@ -27,18 +32,25 @@ foreach ($relative in $paths) {
         foreach($t in $m.Tables){$selection.Objects.Add($t)}
         foreach($r in $m.References){$selection.Objects.Add($r)}
         foreach($d in $m.PhysicalDiagrams){$selection.Objects.Add($d)}
-        $logical=$m.GenerateModel($selection,1598421368,'',$false)
-        $logical.Name='Online Shopping - Logical Data Model';$logical.Code='online_shopping_ldm'
-        $logical.Save((Join-Path $modelRoot 'OnlineShopping.ldm'),$false,'')
-        $logical.Close($false)
+        $logical=$null
+        try {
+            $logical=$m.GenerateModel($selection,1598421368,'',$false)
+            $logical.Name='Online Shopping - Logical Data Model';$logical.Code='online_shopping_ldm'
+            $logical.Save((Join-Path $modelRoot 'OnlineShopping.ldm'),$false,'')
+        } finally {if($logical){$logical.Close($false)}}
     }
     $logicalModel = $relative.EndsWith('.ldm')
+    $logicalSchema=if($relative.Contains('3NF')){Get-Content -Raw -LiteralPath (Join-Path $repoRoot '.local/member-b/schema-3nf.json') | ConvertFrom-Json}else{$schema}
+    $referenceByCode=@{};foreach($definition in $logicalSchema.references){$referenceByCode[$definition.name]=$definition}
     if($logicalModel -and -not $ExportOnly){
         foreach($r in $m.Relationships){
-            $definition=$schema.references | Where-Object {$_.name -eq $r.Code}
+            $definition=$referenceByCode[$r.Code]
             $relationCode=$r.Code
-            if(-not $definition){$r.Name='N:N via Order Item';$r.Code=$relationCode;continue}
-            $childTable=$schema.tables.($definition.child)
+            if(-not $definition){
+                if($relationCode -ne 'order_product_summary'){throw "Unexpected relationship $relationCode"}
+                $r.Name='N:N via Order Item';$r.Code=$relationCode;continue
+            }
+            $childTable=$logicalSchema.tables.($definition.child)
             $one=@($childTable.keys | Where-Object { @($_.columns | Where-Object { $_ -notin $definition.child_columns }).Count -eq 0 }).Count -gt 0
             $nullable=@($childTable.columns | Where-Object { $_.name -in $definition.child_columns -and -not $_.mandatory }).Count -gt 0
             $children=if($one){'0,1'}else{'0,n'}
@@ -63,9 +75,9 @@ foreach ($relative in $paths) {
     }
     $diagrams = if($logicalModel){$m.LogicalDiagrams}else{$m.PhysicalDiagrams}
     $prefix = if($logicalModel -and $relative.Contains('3NF')){'3nf-ldm'}elseif($logicalModel){'ldm'}elseif($relative.Contains('3NF')){'3nf-pdm'}else{'pdm'}
+    $entityByCode=@{};if($logicalModel){foreach($e in $m.Entities){$entityByCode[$e.Code]=$e}}
     foreach($d in $diagrams){
         if($logicalModel -and $RelinkLogical){
-            $entityByCode=@{};foreach($e in $m.Entities){$entityByCode[$e.Code]=$e}
             foreach($r in $m.Relationships){
                 if($r.Code -eq 'order_product_summary' -and -not $d.Code.StartsWith('04')){continue}
                 $symbol1=$d.FindSymbol($entityByCode[$r.Object1.Code],$false)
@@ -88,11 +100,11 @@ foreach ($relative in $paths) {
         }
     }
     $m.Save($path,$false,'')
+    $m.Close($false);$m=$pd.OpenModel($path,0)
+    if(-not $m){throw "PowerDesigner could not reopen $relative"}
     if($logicalModel){
-        $m.Close($false);$m=$pd.OpenModel($path,0)
-        $logicalSchema=if($relative.Contains('3NF')){Get-Content -Raw -LiteralPath (Join-Path $repoRoot '.local/member-b/schema-3nf.json') | ConvertFrom-Json}else{$schema}
         foreach($r in $m.Relationships){
-            $definition=$logicalSchema.references | Where-Object {$_.name -eq $r.Code}
+            $definition=$referenceByCode[$r.Code]
             if($definition -and ($r.ParentEntity.Code -ne $definition.parent -or $r.ChildEntity.Code -ne $definition.child)){
                 throw "Reopened LDM parent/child mismatch for $($r.Code): $($r.ParentEntity.Code) -> $($r.ChildEntity.Code)"
             }
@@ -110,11 +122,19 @@ foreach ($relative in $paths) {
         $record.triggers=($m.Tables | ForEach-Object {$_.Triggers.Count} | Measure-Object -Sum).Sum
     }
     $m.Close($false)
-    $hashBytes=[Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($path).Replace("`r`n","`n"))
+    $m=$null
+    $hashBytes=[Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($path)).Replace("`r`n","`n"))
     $sha=[Security.Cryptography.SHA256]::Create()
     try {$record.sha256_lf=[BitConverter]::ToString($sha.ComputeHash($hashBytes)).Replace('-','').ToLowerInvariant()} finally {$sha.Dispose()}
     $native.models+=,$record
     Write-Host "$relative saved and checked ($($record.diagrams) diagrams; exported=$(-not $ModelsOnly))."
+    } finally {if($m){$m.Close($false)}}
 }
-$native | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $evidenceRoot 'native-model-check.json') -Encoding utf8
+$evidencePath=Join-Path $evidenceRoot 'native-model-check.json'
+$evidenceTemp=Join-Path $evidenceRoot ('.native-model-check.'+[guid]::NewGuid().ToString('N')+'.tmp')
+try {
+    [IO.File]::WriteAllText($evidenceTemp,($native | ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
+    if(Test-Path -LiteralPath $evidencePath){[IO.File]::Replace($evidenceTemp,$evidencePath,[System.Management.Automation.Language.NullString]::Value)}else{[IO.File]::Move($evidenceTemp,$evidencePath)}
+} finally {if(Test-Path -LiteralPath $evidenceTemp){Remove-Item -LiteralPath $evidenceTemp}}
 Write-Host 'Native PowerDesigner validation complete.'
+} finally {$pd.InteractiveMode=$previousMode}

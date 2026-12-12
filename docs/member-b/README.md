@@ -6,6 +6,8 @@ The schema synchronization was validated against [main e4d3e75](https://github.c
 
 For exact file paths, standalone model PDFs, the nine query scripts and integration evidence, start with the [deliverable index](deliverables.md). Check existing paths before interpreting an old expected filename as a missing contribution.
 
+**Tooling update, 2026-12-12:** PR #7 is merged. The [tooling review](tooling-hardening.md) checks main `3eec92d`, fixes parser/audit/publication edge cases and adds bounded content caches. It records 50 B regressions, a fresh 59-check MySQL experiment and 77 current C/D integration tests. The delivered model fields and report content are preserved.
+
 ## 1. Open the correct files
 
 | Purpose | Files | Meaning |
@@ -160,7 +162,7 @@ python -B -m unittest discover -s tools/member_b -p 'test_*.py' -v
 python tools/member_b/verify_models.py audit
 ```
 
-The model audit is read-only: it does not regenerate models, images or evidence. The seven contract regressions cover the current input, frozen history, idempotence, conversion equivalence, review-DDL round trip, trigger body and duplicate declarations. Those tests use temporary files under `.local/`.
+The model audit is read-only: it does not regenerate models, images or evidence. The 50 regressions retain the original seven contract checks and add quoted literals/escapes, unsupported DDL, invalid keys/FKs/types, immutable cache results, source changes with unchanged mtimes, native-object duplicates, failed file publication/rollback and PDF cache invalidation. Tests use owned temporary files under `.local/`.
 
 Current models are compared directly with sql/online_shopping.sql. Historical models are compared with the pinned archive; no network or old Git revision is needed to obtain that input. Native evidence uses SHA-256 after CRLF-to-LF normalization, and changed files with stale native records are rejected. Python -O is refused. The standalone PDF [source/output record](evidence/diagram-pdfs.json) binds each page to its PNG and current native model.
 
@@ -173,6 +175,8 @@ python tools/member_b/verify_models.py audit --write-evidence
 Records: [native reopening](evidence/native-model-check.json), [semantic audit](evidence/model-audit.json), [document checks](evidence/delivery-validation.json) and [live MySQL checks](evidence/optimization/validation.json).
 
 The [2026-12-10 integration review](integration-review.md) records a separate 72-test run after including D's latest branch. It covers C's database/authentication suite and D's ten Product HTTP cases, including the unchanged E report comparison. It does not replace the dated 59-check modeling experiment or claim acceptance of optional checkout/payment features.
+
+For this tooling version, use the newer [2026-12-12 evidence](tooling-hardening.md#verification): 77 integration tests, 50 B regressions and a separately recorded [59-check experiment](evidence/hardening/mysql/validation.json). The older records above remain dated history.
 
 ## 10. Repeat the live experiment
 
@@ -211,6 +215,10 @@ python tools/member_b/export_diagram_pdfs.py
 
 Each PDF keeps one diagram per page at its original pixel-to-point scale; large overview pages are intended for zooming. This does not rerun PowerDesigner or change the model files. The original PNG and EMF exports remain available.
 
+An unchanged PDF export reuses output only after checking native-model evidence, SQL/model/image hashes, exporter configuration/code, fonts and the PDFs themselves. A changed or damaged input/output invalidates the cache. Parsed schemas are cached by complete normalized content and returned as independent copies; timestamp-only caching is not used.
+
+Generated SQL, reports, model adjustments, PDF bundles and experiment records use staged file replacement. Ordinary I/O failures restore already-replaced bundle files; if a rollback itself fails, a recovery copy is retained and the command fails. This is not a power-loss transaction. New experiment records also hash their companion files so report generation rejects mixed or damaged evidence. PowerDesigner authoring refuses already-open B models in the connected instance to preserve unsaved work; close them before rebuilding. COM cleanup restores application settings on success and failure.
+
 | Command | Mutation scope |
 | --- | --- |
 | verify_models.py audit | Read-only. |
@@ -236,5 +244,7 @@ C's schema integration and D's Product CRUD are integrated. If the team adds opt
 | Missing team SQL in B-only ZIP | Integrate the B folders into the team repository before running the audit. |
 | MySQL 5.0 shown by PowerDesigner | Installed template label; use actual engine evidence and the current SQL. |
 | Extra attributes after LDM generation | Run the repair/relink authoring pipeline before publishing. |
+| Unsupported schema statement/modifier | Use the documented team DDL form or extend its parser and regression cases; unrecognized DDL is never silently discarded. |
+| B model already open in PowerDesigner | Save/close that model before authoring. The script preserves the open document and restores the interaction mode. |
 
 The model experiment verifies B's models and review SQL; the dated integration review separately verifies the merged C/D functionality. Neither claims a production speedup, a retained-data migration, acceptance of optional checkout/payment features or completion of the combined report/presentation.

@@ -1,15 +1,27 @@
 """Verify model semantics against SQL; add export margins or trim whitespace."""
 import argparse
-import hashlib
 import json
 import re
 import subprocess
 import sys
 import uuid
-from pathlib import Path
+from io import BytesIO
 sys.dont_write_bytecode = True
 from lxml import etree as E
-from build_models import ROOT, NS, parse_schema, parse_legacy_schema, normalized
+from build_models import ROOT, NS, parse_schema, parse_legacy_schema
+from schema_contract import validate_schema
+from sql_utils import canonical_sql
+from artifact_io import publish, sha256_lf
+
+if not __debug__:
+    raise RuntimeError('Run the model verifier without Python -O; assertions must be enabled.')
+
+MODEL_FILES=('OnlineShopping.pdm','OnlineShopping.ldm','normalization/OnlineShopping_3NF.pdm','normalization/OnlineShopping_3NF.ldm')
+DIAGRAMS={'ldm':4,'pdm':3,'3nf-ldm':4,'3nf-pdm':3}
+
+
+def save_xml(tree,path):
+    publish({path:E.tostring(tree,encoding='UTF-8',xml_declaration=True,pretty_print=True)})
 
 
 def value(el, name, default=''):
@@ -25,6 +37,16 @@ def load(path):
     return tree,ids
 
 
+def keyed(elements, label):
+    result={}
+    for element in elements:
+        name=value(element,'Code')
+        if not name or name in result:
+            raise ValueError('Missing or duplicate native '+label+' code: '+name)
+        result[name]=element
+    return result
+
+
 def obj(el,collection,ids):
     c=el.find('c:'+collection,NS)
     return ids[c[0].get('Ref')]
@@ -34,16 +56,17 @@ def field_list(el,collection,ids,tag='Column'):
     return [value(ids[c.get('Ref')],'Code') for c in el.findall('c:'+collection+'/o:'+tag,NS)]
 
 
-def canon(text):return re.sub(r'\s+','',text).lower()
+canon = canonical_sql
 
 
 def audit_pdm(path,schema):
+    validate_schema(schema)
     tree,ids=load(path);model=tree.find('.//o:Model',NS)
-    tables={value(t,'Code'):t for t in model.findall('c:Tables/o:Table',NS)}
+    tables=keyed(model.findall('c:Tables/o:Table',NS),'table')
     assert set(tables)==set(schema['tables'])
     for name,source in schema['tables'].items():
         t=tables[name]
-        columns={value(c,'Code'):c for c in t.findall('c:Columns/o:Column',NS)}
+        columns=keyed(t.findall('c:Columns/o:Column',NS),'column')
         assert list(columns)==[c['name'] for c in source['columns']], ('Columns',name)
         for c in source['columns']:
             native=columns[c['name']]
@@ -51,7 +74,7 @@ def audit_pdm(path,schema):
             assert (value(native,'Column.Mandatory','0')=='1')==c['mandatory'], ('Null',name,c['name'])
             assert (value(native,'Identity','0')=='1')==c['identity'], ('Identity',name,c['name'])
             assert canon(value(native,'DefaultValue'))==canon(c['default'] or ''), ('Default',name,c['name'])
-        keys={value(k,'Code'):field_list(k,'Key.Columns',ids) for k in t.findall('c:Keys/o:Key',NS)}
+        keys={name:field_list(k,'Key.Columns',ids) for name,k in keyed(t.findall('c:Keys/o:Key',NS),'key').items()}
         assert keys=={k['name']:k['columns'] for k in source['keys']}, ('Keys',name,keys)
         pk=obj(t,'PrimaryKey',ids)
         assert field_list(pk,'Key.Columns',ids)==source['keys'][0]['columns'], ('PK',name)
@@ -59,7 +82,9 @@ def audit_pdm(path,schema):
             expected=' AND '.join('('+c['expression']+')' for c in source['checks'])
             assert canon(value(t,'ServerCheckExpression'))==canon(expected), ('CHECK',name)
             for c in source['checks']:assert c['name'] in value(t,'Comment')
-    references={value(r,'Code'):r for r in model.findall('c:References/o:Reference',NS)}
+        else:
+            assert not value(t,'ServerCheckExpression').strip(), ('Unexpected CHECK',name)
+    references=keyed(model.findall('c:References/o:Reference',NS),'reference')
     assert set(references)=={r['name'] for r in schema['references']}
     for source in schema['references']:
         r=references[source['name']]
@@ -77,10 +102,14 @@ def audit_pdm(path,schema):
             if value(ix,'Code').startswith('idx_'):
                 indexes[value(ix,'Code')]=(name,[value(obj(c,'Column',ids),'Code') for c in ix.findall('c:IndexColumns/o:IndexColumn',NS)])
     assert indexes=={i['name']:(i['table'],i['columns']) for i in schema['indexes']}, ('Indexes',indexes)
-    views={value(v,'Code'):value(v,'View.SQLQuery') for v in model.findall('c:Views/o:View',NS)}
+    views={name:value(v,'View.SQLQuery') for name,v in keyed(model.findall('c:Views/o:View',NS),'view').items()}
     assert set(views)=={v['name'] for v in schema['views']}
     for v in schema['views']:assert canon(views[v['name']])==canon(v['query']), ('View',v['name'])
-    triggers={value(t,'Code'):(name,t) for name,table in tables.items() for t in table.findall('c:Triggers/o:Trigger',NS)}
+    triggers={}
+    for name,table in tables.items():
+        for trigger_name,t in keyed(table.findall('c:Triggers/o:Trigger',NS),'trigger').items():
+            if trigger_name in triggers:raise ValueError('Duplicate native trigger: '+trigger_name)
+            triggers[trigger_name]=(name,t)
     assert set(triggers)=={t['name'] for t in schema.get('triggers',[])},('Triggers',set(triggers))
     for expected in schema.get('triggers',[]):
         name,t=triggers[expected['name']]
@@ -91,8 +120,9 @@ def audit_pdm(path,schema):
 
 
 def audit_ldm(schema,native,relative='OnlineShopping.ldm'):
+    validate_schema(schema)
     path=ROOT/'models/member-b'/relative;tree,ids=load(path);m=tree.find('.//o:Model',NS)
-    entities={value(e,'Code'):e for e in m.findall('c:Entities/o:Entity',NS)}
+    entities=keyed(m.findall('c:Entities/o:Entity',NS),'entity')
     assert set(entities)==set(schema['tables'])
     attr_owners={}
     for name,entity in entities.items():
@@ -103,7 +133,7 @@ def audit_ldm(schema,native,relative='OnlineShopping.ldm'):
         assert field_list(pk,'Identifier.Attributes',ids,'EntityAttribute')==schema['tables'][name]['keys'][0]['columns']
         for a,source in zip(attrs,schema['tables'][name]['columns']):
             assert (value(a,'LogicalAttribute.Mandatory','0')=='1')==source['mandatory'],('LDM nullability',name,source['name'])
-    rels={value(r,'Code'):r for r in m.findall('c:Relationships/o:Relationship',NS)}
+    rels=keyed(m.findall('c:Relationships/o:Relationship',NS),'relationship')
     assert set(rels)=={r['name'] for r in schema['references']}|{'order_product_summary'}
     for data in schema['references']:
         rel=rels[data['name']]
@@ -113,6 +143,8 @@ def audit_ldm(schema,native,relative='OnlineShopping.ldm'):
         expected=[frozenset([(data['parent'],p),(data['child'],c)]) for p,c in zip(data['parent_columns'],data['child_columns'])]
         assert actual==expected, ('LDM joins',data['name'],actual,expected)
     checked={r['code']:r for model in native['models'] if model['file']==relative for r in model['cardinalities']}
+    recorded=[r for model in native['models'] if model['file']==relative for r in model['cardinalities']]
+    assert len(recorded)==len(checked) and set(checked)==set(rels), 'Duplicate or incomplete native cardinality evidence'
     for data in schema['references']:
         r=checked[data['name']]
         assert r['parent']==data['parent'] and r['child']==data['child'],('Native LDM direction',data['name'])
@@ -128,7 +160,7 @@ def audit_ldm(schema,native,relative='OnlineShopping.ldm'):
 
 def selected_ldm():
     path=ROOT/'models/member-b/OnlineShopping.ldm';tree,ids=load(path);m=tree.find('.//o:Model',NS)
-    schema=normalized(parse_schema())
+    schema=parse_schema()
     (ROOT/'.local/member-b/schema-3nf.json').write_text(json.dumps(schema,indent=2),encoding='utf-8')
     def setv(el,name,text):
         ch=el.find('a:'+name,NS)
@@ -200,7 +232,8 @@ def selected_ldm():
 
 
 def pad():
-    paths=list((ROOT/'models/member-b').rglob('*.pdm'))+list((ROOT/'models/member-b').rglob('*.ldm'))
+    paths=[ROOT/'models/member-b'/name for name in MODEL_FILES]
+    outputs={}
     for path in paths:
         tree,ids=load(path);n=max(int(k[1:]) for k in ids)+1
         for symbols in tree.findall('.//c:Symbols',NS):
@@ -209,13 +242,18 @@ def pad():
             points=[]
             for el in symbols:
                 r=value(el,'Rect')
-                if r:points.extend(zip(*[iter(map(int,re.findall(r'-?\d+',r)))]*2))
+                if r:
+                    numbers=list(map(int,re.findall(r'-?\d+',r)))
+                    if len(numbers)!=4:raise ValueError('Malformed native symbol rectangle: '+str(path))
+                    points.extend([(numbers[0],numbers[1]),(numbers[2],numbers[3])])
+            if not points:raise ValueError('Cannot pad an empty native diagram: '+str(path))
             xs,ys=zip(*points)
             el=E.Element('{object}RectangleSymbol',Id='o'+str(n));n+=1
             data={'Text':'','Rect':f'(({min(xs)-12000},{min(ys)-12000}), ({max(xs)+24000},{max(ys)+12000}))','AutoAdjustToText':'0','LineColor':'16777215','FillColor':'16777215','BrushStyle':'0','ManuallyResized':'1'}
             for k,v in data.items():E.SubElement(el,'{attribute}'+k).text=v
             symbols.insert(0,el)
-        tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+        outputs[path]=E.tostring(tree,encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    publish(outputs)
     print('Added native white export frames to all model diagrams.')
 
 
@@ -264,7 +302,7 @@ def repair():
     remaining={e.get('Id') for e in tree.iter() if e.get('Id')}
     for e in list(tree.iter()):
         if e.get('Ref') and e.get('Ref') not in remaining:e.getparent().remove(e)
-    tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    save_xml(tree,path)
     print('Bound all 16 LDM relationships to the original 67 SQL attributes and exact parent identifiers.')
 
 
@@ -278,7 +316,7 @@ def relink():
             elif value(d,'Code').startswith('04') and E.QName(s).localname=='EntitySymbol':
                 name=value(obj(s,'Object',ids),'Code');x,y=positions[name]
                 s.find('a:Rect',NS).text=f'(({x},{y}), ({x+9000},{y+4000}))'
-    tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    save_xml(tree,path)
     print('Prepared native relationship-symbol reconstruction and a spacious cardinality view.')
 
 
@@ -317,18 +355,21 @@ def beautify():
                     points=[(ax+9000 if bx>ax else ax,ay+2000),(bx if bx>ax else bx+9000,by+2000)]
                 setv(link,'ListOfPoints','('+','.join(f'({x},{y})' for x,y in points)+')')
                 xs,ys=zip(*points);setv(link,'Rect',f'(({min(xs)},{min(ys)}), ({max(xs)},{max(ys)}))')
-    tree.write(str(path),encoding='UTF-8',xml_declaration=True,pretty_print=True)
+    save_xml(tree,path)
     print('Styled native links and arranged the six relationship examples without label collisions.')
 
 
 def trim():
     from PIL import Image, ImageChops, ImageOps
-    for path in sorted((ROOT/'docs/member-b/diagrams').glob('*.png')):
-        im=Image.open(path).convert('RGB')
+    outputs={}
+    for path in [ROOT/f'docs/member-b/diagrams/{prefix}-{number:02}.png' for prefix,count in DIAGRAMS.items() for number in range(1,count+1)]:
+        with Image.open(path) as source:im=source.convert('RGB')
         bbox=ImageChops.difference(im,Image.new('RGB',im.size,'white')).getbbox()
-        assert bbox
-        ImageOps.expand(im.crop(bbox),border=24,fill='white').save(path)
-        print(path.name,Image.open(path).size)
+        if not bbox:raise ValueError('Blank diagram export: '+str(path))
+        cropped=ImageOps.expand(im.crop(bbox),border=24,fill='white')
+        buffer=BytesIO();cropped.save(buffer,format='PNG');outputs[path]=buffer.getvalue()
+        print(path.name,cropped.size)
+    publish(outputs)
 
 
 def base_revision():
@@ -340,20 +381,23 @@ def base_revision():
     return result.stdout.strip() if result.returncode==0 else None
 
 
-def audit(write_evidence=False):
+def audit(write_evidence=False, *, quiet=False):
     schema=parse_schema()
     historical=parse_legacy_schema()
     native=json.loads((ROOT/'docs/member-b/evidence/native-model-check.json').read_text(encoding='utf-8-sig'))
-    expected_models={'OnlineShopping.pdm','OnlineShopping.ldm','normalization/OnlineShopping_3NF.pdm','normalization/OnlineShopping_3NF.ldm'}
-    assert {entry['file'] for entry in native['models']}==expected_models, 'Unexpected native model inventory'
+    expected_models=set(MODEL_FILES)
+    assert len(native['models'])==len(expected_models) and {entry['file'] for entry in native['models']}==expected_models, 'Unexpected native model inventory'
     for entry in native['models']:
         path=ROOT/'models/member-b'/entry['file']
-        actual=hashlib.sha256(path.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
+        assert entry.get('native_open') is True, ('Native reopening not confirmed',entry['file'])
+        assert entry.get('diagrams')==(4 if path.suffix=='.ldm' else 3), ('Native diagram inventory',entry['file'])
+        actual=sha256_lf(path)
         assert entry.get('sha256_lf')==actual,('Native evidence is stale; reopen and validate the model',entry['file'])
     result={'source':schema['source'],'source_sha256':schema['sha256'],'base_commit':base_revision(),'powerdesigner':native['powerdesigner_version'],'historical_source':historical['source'],'historical_sha256_lf':historical['sha256'],'historical_reference_pdm':audit_pdm(ROOT/'models/member-b/OnlineShopping.pdm',historical),'historical_reference_ldm':audit_ldm(historical,native),'selected_3nf_pdm':audit_pdm(ROOT/'models/member-b/normalization/OnlineShopping_3NF.pdm',schema),'selected_3nf_ldm':audit_ldm(schema,native,'normalization/OnlineShopping_3NF.ldm'),'result':'PASS'}
     out=ROOT/'docs/member-b/evidence/model-audit.json'
-    if write_evidence:out.write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
-    print(json.dumps(result,indent=2))
+    if write_evidence:publish({out:json.dumps(result,indent=2)+'\n'})
+    if not quiet:print(json.dumps(result,indent=2))
+    return result
 
 
 if __name__=='__main__':

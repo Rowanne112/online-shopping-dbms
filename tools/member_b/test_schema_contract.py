@@ -9,10 +9,10 @@ from build_models import (
 )
 from model_rules import address_trigger
 from schema_sql import ddl
+from sql_utils import canonical_sql
 
 
-def canon(text):
-    return ''.join(text.split()).lower()
+canon = canonical_sql
 
 
 def contract(schema):

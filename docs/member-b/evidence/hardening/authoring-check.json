@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "isolated_full_rebuild": true,
+  "native_sources": 4,
+  "native_save_reopen": true,
+  "PNG_exports": 14,
+  "EMF_exports": 14,
+  "standalone_PDFs": 2,
+  "report_pages": 13,
+  "word_export_engine": "Microsoft Word",
+  "open_unsaved_model_preserved": true,
+  "COM_interaction_mode_restored": true,
+  "scope": "Native and report authoring exercised in an isolated checkout. Generated test outputs do not replace the delivered files."
+}

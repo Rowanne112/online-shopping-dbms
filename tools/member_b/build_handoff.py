@@ -1,23 +1,42 @@
 """Create the English Member B handoff and editable report contribution."""
-from pathlib import Path
 import json
+import hashlib
+from io import BytesIO
+from artifact_io import publish
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
-from build_models import ROOT, parse_schema, parse_legacy_schema
+from schema_contract import ROOT, parse_schema, parse_legacy_schema
 
 OUT=ROOT/'docs/member-b'
-BASELINE=parse_legacy_schema()
-SCHEMA=parse_schema()
-VALIDATION=json.loads((ROOT/'docs/member-b/evidence/optimization/validation.json').read_text(encoding='utf-8'))
-if VALIDATION.get('result')!='PASS' or VALIDATION.get('source_sha256_lf')!=SCHEMA['sha256']:
-    raise ValueError('Run current-schema MySQL validation before building the report')
-CHECK_COUNT=VALIDATION['passed']
-if CHECK_COUNT!=len(VALIDATION['tests']) or not all(t['result']=='PASS' for t in VALIDATION['tests']):
-    raise ValueError('Incomplete live validation evidence')
+BASELINE=SCHEMA=VALIDATION=None
+CHECK_COUNT=0
+
+
+def refresh_context():
+    """Load current evidence only when building, never as an import side effect."""
+    global BASELINE,SCHEMA,VALIDATION,CHECK_COUNT
+    baseline=parse_legacy_schema();schema=parse_schema()
+    record=json.loads((OUT/'evidence/optimization/validation.json').read_text(encoding='utf-8'))
+    if record.get('result')!='PASS' or record.get('source_sha256_lf')!=schema['sha256']:
+        raise ValueError('Run current-schema MySQL validation before building the report')
+    tests=record.get('tests',[]);count=record.get('passed')
+    if type(count) is not int or count<=0 or count!=len(tests) or not all(t.get('result')=='PASS' for t in tests):
+        raise ValueError('Incomplete live validation evidence')
+    if record.get('owned_server_stopped') is not True:
+        raise ValueError('Owned MySQL shutdown is not confirmed')
+    if 'artifact_sha256' in record:
+        artifacts=record['artifact_sha256']
+        if set(artifacts)!={'explain-plans.json','catalog-explain-analyze.txt','normalized-address-indexes.txt'}:
+            raise ValueError('Unexpected validation artifact inventory')
+        for name,expected in artifacts.items():
+            if hashlib.sha256((OUT/'evidence/optimization'/name).read_bytes()).hexdigest()!=expected:
+                raise ValueError('Validation artifact hash mismatch: '+name)
+    BASELINE,SCHEMA,VALIDATION,CHECK_COUNT=baseline,schema,record,count
+
 
 PURPOSES={
  'user':'Customers and administrators with account credentials and status.',
@@ -82,7 +101,9 @@ def md_table(headers,rows):
     return '\n'.join(['| '+' | '.join(headers)+' |','| '+' | '.join('---' for _ in headers)+' |']+['| '+' | '.join(esc(x) for x in row)+' |' for row in rows])
 
 
-def write_markdown():
+def write_markdown(*, write=True):
+    refresh_context()
+    outputs={}
     OUT.mkdir(parents=True,exist_ok=True)
     dictionary=['# Selected 3NF data dictionary','',
         'This is the integrated team contract: 11 tables, 64 columns and 14 FKs. It follows [the selected review DDL](sql/normalized_schema_review.sql), parsed directly from [the current team SQL](../../sql/online_shopping.sql). The 67-column input is archived separately and is never used as the current schema. PK = primary key; UQ = UNIQUE.','']
@@ -91,7 +112,7 @@ def write_markdown():
         if t['checks']:dictionary += ['SQL CHECK expressions:','']+['- `'+c['name']+'`: `'+c['expression']+'`.' for c in t['checks']]+['']
     dictionary += ['## Derived ownership and history','',
         'Order does not store buyer_id; read it through Address.user_id. Complaint stores only order_item_id for its ownership path. Address rows are immutable on UPDATE: insert a replacement row to edit. The order summary view retains a derived buyer_id output. See [C integration](C-integration.md).','']
-    (OUT/'data-dictionary.md').write_text('\n'.join(dictionary).rstrip()+'\n',encoding='utf-8')
+    outputs[OUT/'data-dictionary.md']='\n'.join(dictionary).rstrip()+'\n'
     relationships=['# Selected 3NF relationship contract','',
         'These cardinalities describe the integrated selected 3NF design in the current team SQL. `0..N` means zero or many; `1` means exactly one. An FK does not require a parent to already have a child.','',
         md_table(['Parent -> child','Participation','Physical constraint'],cardinality_rows()),'',
@@ -103,7 +124,7 @@ def write_markdown():
         'The selected LDM contains 14 resolved relationships plus one non-generating Order-Product N:N summary, shown in diagram 04. The selected PDM has only the 14 resolved FKs. Do not generate a second association table from the summary.','',
         '## Workflow rules','',
         'Checkout must require lines, validate the authenticated owner of the selected address, preserve line prices and handle stock/payment state in a transaction. Complaint authorization follows its line to the buyer. The selected trigger enforces immutable Address values; FKs prevent referenced-address deletion. Category cycles, administrator-only notices and cross-table state transitions remain application rules.','']
-    (OUT/'relationships.md').write_text('\n'.join(relationships),encoding='utf-8')
+    outputs[OUT/'relationships.md']='\n'.join(relationships)
     normal=['# Adopted normalization decision','']
     for paragraph in NORMALIZATION:normal += [paragraph,'']
     normal += ['## Selected source files','',
@@ -112,7 +133,7 @@ def write_markdown():
         'See [C-integration.md](C-integration.md) for the three removed columns, four replaced/removed FKs, three removed superkeys, history index, immutable-address trigger, view, fixtures, tests and authorization boundary. C completed the SQL integration in PR #5. D/E use the integrated ownership paths; B now matches the approved byte-exact trigger.','',
         '## Research and verification','',
         'The synchronized native pair and review DDL passed model/native checks and {CHECK_COUNT} checks on an isolated MySQL 8.0.46 instance. Seven explicit workload indexes, one trigger and two views are represented. Eight plans were captured, without a production speedup claim. See [research](research.md) and [live validation](evidence/optimization/validation.json). No shared database migration or whole-application acceptance is claimed.','']
-    (OUT/'normalization.md').write_text('\n'.join(normal).replace('{CHECK_COUNT}',str(CHECK_COUNT)),encoding='utf-8')
+    outputs[OUT/'normalization.md']='\n'.join(normal).replace('{CHECK_COUNT}',str(CHECK_COUNT))
     report=['# Online Shopping Database Design: selected 3NF contract','',
         'Member C integrated this selected design in PR #5 on 2026-12-07; B synchronized its tools and trigger on 2026-12-08. Product is the CRUD entity. The current SQL and selected models share the same 64-column contract.','',
         '## Scope and entities','',md_table(['Entity','Primary key','Responsibility'],[[n,', '.join(t['keys'][0]['columns']),PURPOSES[n]] for n,t in SCHEMA['tables'].items()]),'',
@@ -131,7 +152,9 @@ def write_markdown():
         'All four native files were saved/reopened in PowerDesigner 16.7.1.6488. The audit checks the 67-column pair against its frozen historical source and the selected pair directly against the current 64-column SQL, including types, nullability, defaults, identities, keys, exact joins/actions, cardinalities, CHECKs, indexes, views and trigger text. Native hashes reject stale records. PNG/EMF files are native exports; only outer PNG whitespace is trimmed.','',
         'An isolated MySQL 8.0.46 run preserved 137 source rows and passed {CHECK_COUNT} checks. Eight execution plans were captured; a ten-row Notice scan is an observed choice, not an error or a production benchmark. The identity-verified owned server used --no-monitor on Windows; cleanup stopped its own process handle and checked port closure.','',
         'The [completed integration and handoff](C-integration.md) records the C implementation; D/E implement against this selected ownership contract; A uses this report and selected figures. C integration is complete. This B synchronization changes only B-owned files; the current shared SQL is preserved. See [research and primary sources](research.md), [model audit](evidence/model-audit.json) and [live checks](evidence/optimization/validation.json).','']
-    (OUT/'report-section.md').write_text('\n'.join(report).replace('{CHECK_COUNT}',str(CHECK_COUNT)),encoding='utf-8')
+    outputs[OUT/'report-section.md']='\n'.join(report).replace('{CHECK_COUNT}',str(CHECK_COUNT))
+    if write:publish(outputs)
+    return outputs
     # README.md, C-integration.md and research.md are maintained independently.
 
 
@@ -170,7 +193,8 @@ def word_table(doc,headers,rows,widths):
     return table
 
 
-def build_word():
+def build_word(*, write=True):
+    refresh_context()
     doc=Document();section=doc.sections[0]
     section.page_width=Inches(8.5);section.page_height=Inches(11)
     section.top_margin=section.bottom_margin=section.left_margin=section.right_margin=Inches(1)
@@ -271,9 +295,16 @@ def build_word():
     for paragraph in doc.paragraphs:
         for run in paragraph.runs:
             if '{CHECK_COUNT}' in run.text:run.text=run.text.replace('{CHECK_COUNT}',str(CHECK_COUNT))
-    path=OUT/'database-design.docx';doc.save(path)
-    print('Created',path.name)
+    buffer=BytesIO();doc.save(buffer)
+    payload=buffer.getvalue()
+    if write:publish({OUT/'database-design.docx':payload})
+    return payload
 
 
 if __name__=='__main__':
-    write_markdown();build_word()
+    files=write_markdown(write=False)
+    fingerprint=SCHEMA['sha256']
+    files[OUT/'database-design.docx']=build_word(write=False)
+    if fingerprint!=SCHEMA['sha256']:raise ValueError('SQL source changed during report generation')
+    publish(files)
+    print('Created Member B report and supporting text.')

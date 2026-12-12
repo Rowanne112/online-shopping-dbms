@@ -1,6 +1,6 @@
 # Selected 3NF deliverable index
 
-This index records the actual repository paths for B's final modeling handoff and the related team modules. The 2026-12-10 review includes main `9984d3d` (D's PR #8) together with B's synchronization in [PR #7](https://github.com/Rowanne112/online-shopping-dbms/pull/7). PR #7 was open at review time; creating it does not mean that main already contains its trigger/tool corrections.
+This index records the actual repository paths for B's final modeling handoff and the related team modules. B's synchronization [PR #7](https://github.com/Rowanne112/online-shopping-dbms/pull/7) is merged. The [2026-12-12 tooling review](tooling-hardening.md) covers main `3eec92d`, including the subsequent Product UI/logic updates. The earlier 2026-12-10 integration review is retained as dated evidence.
 
 ## B: files to submit
 
@@ -43,6 +43,6 @@ There is no `sql/04_九类SQL.sql` bundle. E's real paths are:
 
 ## Remaining team work
 
-B's selected design and the current C/D/E modules pass the checks described in the integration review. The group leader still needs to review/merge B's open synchronization PR, combine A's English report with the model/query/UI evidence, finalize the presentation and verify the final submission archive. No team deadline or completion of an unreviewed report is inferred here.
+B's selected design and the current C/D/E modules pass the checks described in the latest tooling review. The group leader should review the tooling follow-up, include A's English report with the model/query/UI evidence, finalize the presentation and verify the final submission archive. No team deadline or completion of an unreviewed report is inferred here.
 
 Product CRUD satisfies the assignment's one-entity data-management requirement. A full checkout, stock-decrement or payment workflow is not required by that statement. If the team chooses to add those features, the ownership and transaction rules in B/C's handoff still apply.
